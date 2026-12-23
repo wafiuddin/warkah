@@ -129,11 +129,6 @@ function forbidden() {
   return createError({ statusCode: 403, statusMessage: 'Insufficient permissions' })
 }
 
-export async function hasStudioSession(event: H3Event) {
-  const viewer = await getViewer(event)
-  return !!viewer && viewer.role !== 'reader'
-}
-
 export async function requireStudio(event: H3Event) {
   if (!process.env.PGDATABASE)
     throw createError({ statusCode: 503, statusMessage: 'Studio disabled' })

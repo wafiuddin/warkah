@@ -1,3 +1,4 @@
+import pkg from '../../package.json' with { type: 'json' }
 import { randomUUID } from 'node:crypto'
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import sharp from 'sharp'
@@ -36,6 +37,10 @@ test('media access, placement, reader actions, moderation and daily counts follo
   const button = (name: string) => page.getByRole('button', { name, exact: true })
   const snapshot = async () => (await owner.get(desk)).json()
   await post(owner, '/api/studio/login', { password: process.env.WARKAH_STUDIO_PASSWORD })
+  expect(await (await guest.get('/api/health')).json()).toEqual({
+    version: pkg.version,
+    database: 'ready',
+  })
   const baseline = await snapshot()
   expect(baseline.week).toHaveLength(7)
   expect(baseline.week.every((day: { views: number }) => day.views === 0)).toBe(true)
@@ -133,6 +138,15 @@ test('media access, placement, reader actions, moderation and daily counts follo
       )
       .toBe(3)
     await expect(page.locator('time[datetime]')).toHaveCount(7)
+    await expect
+      .poll(() =>
+        page
+          .locator('kc-line-chart')
+          .evaluate((node) =>
+            (node as HTMLElement & { items: { value: number }[] }).items.map((item) => item.value),
+          ),
+      )
+      .toEqual(stats.week.map((row: { views: number }) => row.views))
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await button('Comments').click()
     await expect(page.getByText('reported', { exact: true })).toBeVisible()

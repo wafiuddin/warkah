@@ -43,9 +43,13 @@ onMounted(() => {
 })
 watchEffect(() => {
   if (chart.value)
-    chart.value.items = ranking.value
-      .slice(0, 5)
-      .map((s) => ({ label: s.title.slice(0, 24), value: s.views }))
+    chart.value.items = ranking.value.slice(0, 5).map((s) => {
+      const letters = Array.from(s.title)
+      return {
+        label: letters.length > 24 ? letters.slice(0, 23).join('').trimEnd() + '…' : s.title,
+        value: s.views,
+      }
+    })
   if (trend.value && desk.value) {
     const date = new Intl.DateTimeFormat(ms.value ? 'ms-MY' : 'en-GB', {
       timeZone: 'Asia/Kuala_Lumpur',
