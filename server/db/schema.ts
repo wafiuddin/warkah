@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   check,
   index,
   integer,
@@ -30,6 +31,7 @@ function publicFields() {
 export const authors = pgTable('authors', {
   ...publicFields(),
   name: text('name').notNull(),
+  bio: text('bio').notNull().default(''),
 })
 
 export const categories = pgTable('categories', {
@@ -55,6 +57,20 @@ export const articles = pgTable(
     locale: locale('locale').notNull(),
     title: text('title').notNull(),
     version: integer('version').notNull().default(1),
+    ownerId: uuid('owner_id'),
+    metadata: jsonb('metadata')
+      .$type<{
+        description?: string
+        cover?: string
+        alt?: string
+        credit?: string
+        translationSlug?: string
+      }>()
+      .notNull()
+      .default({}),
+    featured: boolean('featured').notNull().default(false),
+    breaking: boolean('breaking').notNull().default(false),
+    views: integer('views').notNull().default(0),
     body: jsonb('body').$type<{ type: 'html'; html: string; images: string[] }>().notNull(),
     status: articleStatus('status').default('draft').notNull(),
     publishAt: timestamp('publish_at', { withTimezone: true }),
@@ -65,6 +81,7 @@ export const articles = pgTable(
       sql`${table.status} = 'draft' or ${table.publishAt} is not null`,
     ),
     index('articles_publication_idx').on(table.status, table.publishAt, table.slug),
+    index('articles_owner_idx').on(table.ownerId),
   ],
 )
 

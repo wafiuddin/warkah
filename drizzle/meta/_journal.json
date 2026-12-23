@@ -15,6 +15,13 @@
       "when": 1798041442278,
       "tag": "0001_article_version",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798042541047,
+      "tag": "0002_publication_platform",
+      "breakpoints": true
     }
   ]
 }
