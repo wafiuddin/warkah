@@ -1,0 +1,104 @@
+import { randomUUID } from 'node:crypto'
+import { expect, test } from '@playwright/test'
+import sharp from 'sharp'
+
+test.skip(process.env.WARKAH_TEST_STUDIO !== '1', 'Requires the disposable studio database')
+
+test('an editor can preview, save, publish and withdraw an illustrated story', async ({
+  page,
+  request: guest,
+}) => {
+  const id = randomUUID().slice(0, 8)
+  const title = `River colours ${id}`
+  const slug = `river-colours-${id}`
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const source = page.getByLabel('HTML', { exact: true })
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/studio')
+  expect((await guest.get('/api/studio/articles')).status()).toBe(401)
+  await page.getByLabel('Studio password').fill(process.env.WARKAH_STUDIO_PASSWORD!)
+  await button('Sign in').click()
+  await button('New article').click()
+  await page.getByLabel('Title').fill(title)
+  await expect(page.getByLabel('Slug')).toHaveValue(slug)
+  await source.fill(
+    '<p onclick="unsafe()">A <strong>blue river</strong>.</p><script>unsafe()</script>',
+  )
+
+  await button('Insert image').click()
+  const dialog = page.getByRole('dialog')
+  const buffer = await sharp({
+    create: { width: 32, height: 16, channels: 3, background: 'blue' },
+  })
+    .png()
+    .toBuffer()
+  await dialog
+    .getByLabel('Image file')
+    .setInputFiles({ name: 'river.png', mimeType: 'image/png', buffer })
+  await dialog.getByLabel('Alt text').fill('A stretch of blue water')
+  await dialog.getByLabel('Caption').fill('The jetty at dawn')
+  await button('Add to article').click()
+  await expect(dialog).toBeHidden()
+  await button('Preview').click()
+  const preview = page.getByRole('article')
+  await expect(preview.locator('strong')).toHaveText('blue river')
+  await expect(preview.locator('script, [onclick]')).toHaveCount(0)
+  await expect(preview.locator('figcaption')).toHaveText('The jetty at dawn')
+  const image = preview.getByRole('img', { name: 'A stretch of blue water' })
+  await image.scrollIntoViewIfNeeded()
+  await expect(image).toHaveJSProperty('naturalWidth', 32)
+  const url = (await image.getAttribute('src'))!
+  expect(url).toMatch(/^\/api\/images\/[a-f0-9-]{36}$/)
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await button('Edit HTML').click()
+  await button('Save draft').click()
+  await expect(page.getByRole('status')).toHaveText('Draft saved.')
+
+  async function expectPrivate() {
+    expect((await guest.get(url)).status()).toBe(404)
+    expect((await guest.get(`/articles/${slug}`)).status()).toBe(404)
+    expect((await guest.get(`/api/articles/${slug}`)).status()).toBe(404)
+    expect(await (await guest.get('/api/articles')).json()).not.toContainEqual(
+      expect.objectContaining({ slug }),
+    )
+  }
+  await expectPrivate()
+
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.reload()
+  await page.getByRole('button', { name: title }).click()
+  await expect(source).toHaveValue(/<strong>blue river<\/strong>/)
+  expect(await source.inputValue()).toContain(url)
+  expect(await source.inputValue()).not.toContain('unsafe')
+  await button('Publish').click()
+  await expect(page.getByRole('link', { name: 'View article' })).toHaveAttribute(
+    'href',
+    `/articles/${slug}`,
+  )
+  expect(await (await guest.get('/api/articles')).json()).toContainEqual(
+    expect.objectContaining({ title, slug }),
+  )
+  const article = await guest.get(`/articles/${slug}`)
+  expect(article.status()).toBe(200)
+  const html = await article.text()
+  expect(html).toContain(title)
+  expect(html).toContain('<strong>blue river</strong>')
+  expect(html).toContain(url)
+  expect(html).not.toContain('unsafe()')
+  const photo = await guest.get(url)
+  expect(photo.status()).toBe(200)
+  expect(photo.headers()['content-type']).toContain('image/webp')
+  expect(photo.headers()['cache-control']).toContain('no-store')
+
+  page.once('dialog', (prompt) => prompt.accept())
+  await button('Unpublish').click()
+  await expect(page.getByRole('status')).toHaveText('Draft saved.')
+  await expectPrivate()
+  await button('Sign out').click()
+  await expect(page.getByLabel('Studio password')).toBeVisible()
+  expect((await page.request.get('/api/studio/articles')).status()).toBe(401)
+  expect(errors).toEqual([])
+})

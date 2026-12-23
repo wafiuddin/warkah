@@ -17,6 +17,7 @@
     "db:migrate": "node --env-file-if-exists=.env server/db/migrate.ts",
     "db:seed": "node --env-file-if-exists=.env server/db/seed.ts",
     "test:db": "node --env-file-if-exists=.env scripts/test-database.mjs",
+    "test:studio": "node --env-file-if-exists=.env scripts/test-database.mjs --studio",
     "typecheck": "nuxt typecheck",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
