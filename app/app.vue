@@ -8,6 +8,7 @@ const prefs = computed(() => readingPreferences(locale.value, appearance.value))
 const ms = computed(() => prefs.value.language === 'ms')
 const route = useRoute()
 const studio = computed(() => route.path.replace(/\/$/, '') === '/studio')
+const { data: publication } = await useFetch('/api/settings')
 const dark = computed(() => prefs.value.mode === 'purnama')
 
 useHead(() => ({
@@ -24,8 +25,16 @@ onMounted(() => {
   <div class="kc-theme edition" data-kc-theme="kopi" :data-kc-mode="prefs.mode">
     <header v-if="!studio" class="masthead">
       <NuxtLink to="/" class="kc-title brand" lang="ms"
-        >Warkah <bdi dir="rtl" lang="ms-Arab">ورقة</bdi></NuxtLink
+        >{{ publication?.title ?? 'Warkah' }}
+        <bdi v-if="!publication || publication.title === 'Warkah'" dir="rtl" lang="ms-Arab"
+          >ورقة</bdi
+        ></NuxtLink
       >
+      <nav :aria-label="ms ? 'Utama' : 'Main'">
+        <NuxtLink to="/search">{{ ms ? 'Cari' : 'Search' }}</NuxtLink>
+        <NuxtLink to="/saved">{{ ms ? 'Disimpan' : 'Saved' }}</NuxtLink>
+        <NuxtLink to="/account">{{ ms ? 'Akaun' : 'Account' }}</NuxtLink>
+      </nav>
       <div class="preferences">
         <div
           v-if="route.path === '/'"
@@ -58,6 +67,8 @@ onMounted(() => {
     <NuxtPage :language="prefs.language" />
     <footer v-if="!studio">
       <NuxtLink to="/studio">{{ ms ? 'Studio penulisan' : 'Writing studio' }}</NuxtLink>
+      <NuxtLink to="/admin">{{ ms ? 'Pentadbiran' : 'Admin' }}</NuxtLink>
+      <a href="/rss.xml">RSS</a>
       <span aria-hidden="true">W</span>
     </footer>
   </div>
@@ -65,6 +76,20 @@ onMounted(() => {
 <style>
 body {
   margin: 0;
+}
+.edition :where(button, a, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--kc-focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .edition,
+  .edition *,
+  .edition *::before,
+  .edition *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition: none !important;
+  }
 }
 </style>
 <style scoped>
@@ -90,6 +115,7 @@ footer {
   border-bottom: 4px double var(--kc-ink);
 }
 .brand {
+  overflow-wrap: anywhere;
   font-size: 2.8rem;
   text-decoration: none;
   gap: 1rem;
@@ -135,6 +161,20 @@ footer::after {
   flex: 1;
   background: var(--kc-edge);
 }
+nav {
+  display: flex;
+  gap: 1.25rem;
+}
+nav a {
+  font: 600 0.9375rem/1.6 var(--kc-font);
+  color: var(--kc-ink);
+  text-decoration: none;
+}
+nav a:hover,
+nav .router-link-active {
+  text-decoration: underline;
+  text-underline-offset: 0.35em;
+}
 footer a {
   color: var(--kc-muted);
   font: 500 0.875rem/1.4 var(--kc-font);
@@ -145,6 +185,16 @@ a:focus-visible {
   outline-offset: 4px;
 }
 @media (max-width: 33rem) {
+  nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+    padding-block: 0.25rem;
+  }
+  footer {
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
   .masthead {
     justify-content: center;
     padding-block: 0.75rem;
