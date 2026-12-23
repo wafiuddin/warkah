@@ -1,14 +1,37 @@
 <script setup lang="ts">
 import type { Language } from '~/utils/reading'
 
+type State = 'draft' | 'submitted' | 'changes' | 'approved' | 'scheduled' | 'published'
+type Metadata = {
+  description?: string
+  translationSlug?: string
+  cover?: string
+  alt?: string
+  credit?: string
+}
+type HistoryItem = {
+  version: number
+  action: string
+  at: string
+  actor: string
+  note: string
+  scheduledAt: string | null
+}
+type Viewer = { id: string; name: string; role: 'writer' | 'editor' | 'administrator' }
 type Article = {
+  state: State
+  metadata: Metadata
+  liveSlug?: string | null
+  scheduledAt?: string | null
+  note?: string
+  views?: number
   id?: string
   version?: number
   slug: string
   title: string
   locale: Language
   html: string
-  status: 'draft' | 'published'
+  status: 'draft' | 'published' | 'scheduled'
 }
 
 const language = useCookie('warkah-language')
@@ -23,6 +46,24 @@ const access = ref<'checking' | 'disabled' | 'locked' | 'ready'>('checking')
 const password = ref('')
 const articles = ref<Article[]>([])
 const busy = ref(false)
+const viewer = ref<Viewer>()
+const history = ref<HistoryItem[]>([])
+const scheduledAt = ref('')
+const feedback = ref('')
+const conflict = ref(false)
+const recoverable = ref<Article>()
+const writer = computed(() => viewer.value?.role === 'writer')
+const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
+const localTime = (value: string) =>
+  new Date(value).toLocaleString(ms.value ? 'ms-MY' : 'en-MY', { timeZone })
+const states = computed(() => ({
+  draft: ms.value ? 'Draf' : 'Draft',
+  submitted: ms.value ? 'Untuk semakan' : 'In review',
+  changes: ms.value ? 'Perubahan diminta' : 'Changes requested',
+  approved: ms.value ? 'Diluluskan' : 'Approved',
+  scheduled: ms.value ? 'Dijadualkan' : 'Scheduled',
+  published: ms.value ? 'Diterbitkan' : 'Published',
+}))
 const error = ref('')
 const notice = ref('')
 const preview = ref<string | null>(null)
@@ -30,7 +71,15 @@ const title = ref<HTMLInputElement>()
 const metadata = ref<HTMLFormElement>()
 
 function emptyArticle(): Article {
-  return { title: '', slug: '', locale: ms.value ? 'ms' : 'en', html: '', status: 'draft' }
+  return {
+    title: '',
+    slug: '',
+    locale: ms.value ? 'ms' : 'en',
+    html: '',
+    status: 'draft',
+    state: 'draft',
+    metadata: {},
+  }
 }
 
 const article = ref(emptyArticle())
@@ -38,11 +87,20 @@ const original = shallowRef(emptyArticle())
 const slugEdited = ref(false)
 const editSession = ref(0)
 const live = computed(() => original.value.status === 'published')
+const locked = computed(
+  () =>
+    article.value.state === 'scheduled' ||
+    (writer.value && ['submitted', 'approved'].includes(article.value.state)),
+)
 const dirty = computed(() => {
   const { title, slug, locale, html } = original.value
   const draft = article.value
   return (
-    title !== draft.title || slug !== draft.slug || locale !== draft.locale || html !== draft.html
+    title !== draft.title ||
+    slug !== draft.slug ||
+    locale !== draft.locale ||
+    html !== draft.html ||
+    JSON.stringify(original.value.metadata) !== JSON.stringify(draft.metadata)
   )
 })
 const canLeave = () =>
@@ -63,35 +121,48 @@ function suggestSlug() {
 function setArticle(item: Article) {
   editSession.value++
   original.value = item
-  article.value = { ...item }
+  article.value = { ...item, metadata: { ...item.metadata } }
+  feedback.value = ''
+  scheduledAt.value = ''
+  history.value = []
+  conflict.value = false
   slugEdited.value = !!item.id
   preview.value = null
   error.value = ''
   notice.value = ''
 }
 
-function edit(item: Article) {
+async function edit(item: Article) {
+  await pending
   if (!canLeave()) return
   setArticle(item)
   title.value?.focus()
 }
 
 function lock() {
+  if (dirty.value && viewer.value) backup()
   access.value = 'locked'
+  setArticle(emptyArticle())
+  viewer.value = undefined
+  history.value = []
+  recoverable.value = undefined
   articles.value = []
   preview.value = null
   error.value = ms.value ? 'Sila log masuk semula.' : 'Your session expired. Sign in again.'
 }
 
-async function request(action: () => Promise<void>) {
+async function request(action: () => Promise<void>, saving = false) {
   if (busy.value) return
   busy.value = true
+  await pending
   error.value = ''
   notice.value = ''
   try {
     await action()
   } catch (cause) {
     const { status, data } = cause as { status?: number; data?: { statusMessage?: string } }
+    if (saving && dirty.value) backup()
+    if (status === 409) conflict.value = true
     if (status === 401) {
       if (access.value === 'ready') lock()
       else if (access.value === 'checking') access.value = 'locked'
@@ -110,7 +181,25 @@ async function request(action: () => Promise<void>) {
 }
 
 async function load() {
-  articles.value = await $fetch<Article[]>('/api/studio/articles')
+  const account = await $fetch<Viewer | null>('/api/account')
+  const saved = await $fetch<Article[]>('/api/studio/articles')
+  if (!account) throw new Error('Session required')
+  if (viewer.value && account.id !== viewer.value.id) {
+    if (dirty.value) backup()
+    recoverable.value = undefined
+    setArticle(emptyArticle())
+  }
+  articles.value = saved
+  viewer.value = account
+  try {
+    const stored = sessionStorage.getItem(backupKey())
+    if (stored) {
+      const draft = JSON.parse(stored) as Article
+      if (!draft.id || saved.some((item) => item.id === draft.id)) recoverable.value = draft
+    }
+  } catch {
+    /* Storage can be disabled. */
+  }
   access.value = 'ready'
 }
 
@@ -125,8 +214,10 @@ function signOut() {
   if (!canLeave()) return
   request(async () => {
     await $fetch('/api/studio/logout', { method: 'POST', body: {} })
-    lock()
     setArticle(emptyArticle())
+    clearBackup()
+    lock()
+    error.value = ''
   })
 }
 
@@ -155,32 +246,211 @@ function unpublish() {
     return
   request(async () => {
     const { id, version } = original.value
-    const result = await $fetch('/api/studio/unpublish', { method: 'POST', body: { id, version } })
-    const saved: Article = { ...original.value, ...result, status: 'draft' }
-    articles.value = [saved, ...articles.value.filter((item) => item.id !== id)]
-    original.value = saved
-    article.value = { ...article.value, ...result, status: 'draft' }
+    const saved = await $fetch<Article>('/api/studio/unpublish', {
+      method: 'POST',
+      body: { id, version },
+    })
+    updateList(saved)
+    if (dirty.value) {
+      original.value = saved
+      article.value = {
+        ...article.value,
+        version: saved.version,
+        status: 'draft',
+        state: 'draft',
+        liveSlug: null,
+      }
+    } else setArticle(saved)
     notice.value = ms.value ? 'Draf disimpan.' : 'Draft saved.'
   })
 }
 
-function save(status: Article['status']) {
+function updateList(saved: Article) {
+  articles.value = [saved, ...articles.value.filter((item) => item.id !== saved.id)]
+  history.value = []
+}
+
+function backupKey() {
+  return 'warkah-unsaved-' + viewer.value?.id
+}
+
+// Only failed saves leave a copy in this tab. Never render its HTML without a server preview.
+function backup() {
+  try {
+    sessionStorage.setItem(backupKey(), JSON.stringify(article.value))
+  } catch {
+    /* Keep the editor open when storage is unavailable. */
+  }
+}
+function clearBackup() {
+  recoverable.value = undefined
+  try {
+    sessionStorage.removeItem(backupKey())
+  } catch {
+    /* Private browsing can disable storage. */
+  }
+}
+function recover() {
+  if (!recoverable.value || !canLeave()) return
+  const saved = articles.value.find((item) => item.id === recoverable.value?.id)
+  const draft = recoverable.value
+  setArticle(saved ?? emptyArticle())
+  article.value = {
+    ...article.value,
+    // Keep the revision we actually edited so a recovered draft cannot
+    // silently overwrite work saved from another browser.
+    version: draft.version,
+    title: draft.title,
+    slug: draft.slug,
+    locale: draft.locale,
+    html: draft.html,
+    metadata: { ...draft.metadata },
+  }
+  conflict.value = !!saved && saved.version !== draft.version
+  if (conflict.value) {
+    error.value = ms.value
+      ? 'Versi lebih baharu tersedia. Simpan perubahan sebagai draf baharu.'
+      : 'A newer revision is available. Keep your changes in a new draft.'
+  }
+  recoverable.value = undefined
+}
+function forkDraft() {
+  const { title, locale, html, metadata, slug } = article.value
+  setArticle(emptyArticle())
+  Object.assign(article.value, {
+    title,
+    locale,
+    html,
+    metadata,
+    slug: slug.slice(0, 114).replace(/-$/, '') + '-copy',
+  })
+  slugEdited.value = true
+}
+
+function save(status: 'draft' | 'published' | 'submitted') {
   if (!metadata.value?.reportValidity()) return
   request(async () => {
     const saved = await $fetch<Article>('/api/studio/articles', {
       method: 'POST',
       body: { ...article.value, status },
     })
-    articles.value = [saved, ...articles.value.filter((item) => item.id !== saved.id)]
+    updateList(saved)
     setArticle(saved)
-    notice.value = live.value
-      ? ms.value
-        ? 'Artikel diterbitkan.'
-        : 'Article published.'
-      : ms.value
-        ? 'Draf disimpan.'
-        : 'Draft saved.'
+    clearBackup()
+    notice.value =
+      status === 'draft'
+        ? ms.value
+          ? 'Draf disimpan.'
+          : 'Draft saved.'
+        : states.value[saved.state]
+  }, true)
+}
+
+function decide(action: string, revision?: number) {
+  if (
+    action === 'restore' &&
+    !window.confirm(
+      ms.value ? 'Pulihkan sebagai draf baharu?' : 'Restore this revision as a new draft?',
+    )
+  )
+    return
+  request(async () => {
+    const { id, version } = original.value
+    const saved = await $fetch<Article>('/api/studio/decisions', {
+      method: 'POST',
+      body: {
+        id,
+        version,
+        action,
+        revision,
+        note: feedback.value,
+        scheduledAt: action === 'schedule' ? new Date(scheduledAt.value).toISOString() : undefined,
+      },
+    })
+    updateList(saved)
+    setArticle(saved)
+    notice.value = states.value[saved.state]
   })
+}
+
+function toggleHistory() {
+  if (history.value.length) {
+    history.value = []
+    return
+  }
+  request(async () => {
+    history.value = await $fetch<HistoryItem[]>('/api/studio/history', {
+      query: { id: article.value.id },
+    })
+  })
+}
+
+let timer: ReturnType<typeof setTimeout>
+let pending: Promise<void> | undefined
+async function autosave() {
+  if (
+    !dirty.value ||
+    busy.value ||
+    pending ||
+    conflict.value ||
+    locked.value ||
+    access.value !== 'ready' ||
+    !metadata.value?.checkValidity() ||
+    !article.value.html.trim()
+  )
+    return
+  const draft = {
+    ...article.value,
+    metadata: { ...article.value.metadata },
+    status: 'draft',
+    autosave: true,
+  }
+  pending = $fetch<Article>('/api/studio/articles', { method: 'POST', body: draft })
+    .then((saved) => {
+      updateList(saved)
+      // Only reconcile the version and workflow fields. Typing and selection can continue.
+      original.value = {
+        ...saved,
+        title: draft.title,
+        html: draft.html,
+        metadata: { ...draft.metadata },
+      }
+      Object.assign(article.value, {
+        id: saved.id,
+        version: saved.version,
+        state: saved.state,
+        status: saved.status,
+        note: saved.note,
+      })
+      clearBackup()
+      notice.value = ms.value ? 'Draf disimpan secara automatik.' : 'Draft autosaved.'
+      error.value = ''
+    })
+    .catch((cause) => {
+      backup()
+      if (cause.status === 401) lock()
+      else {
+        conflict.value = cause.status === 409
+        error.value =
+          cause.data?.statusMessage ||
+          (ms.value ? 'Gagal menyimpan draf.' : 'Autosave failed. Try Save draft again.')
+      }
+    })
+    .finally(() => {
+      pending = undefined
+    })
+}
+watch(
+  article,
+  () => {
+    clearTimeout(timer)
+    if (dirty.value) timer = setTimeout(autosave, 3500)
+  },
+  { deep: true },
+)
+
+function setCover(item: { url: string; alt: string; credit: string }) {
+  Object.assign(article.value.metadata, { cover: item.url, alt: item.alt, credit: item.credit })
 }
 
 function warn(event: BeforeUnloadEvent) {
@@ -191,7 +461,10 @@ onMounted(() => {
   window.addEventListener('beforeunload', warn)
   request(load)
 })
-onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
+onBeforeUnmount(() => {
+  window.removeEventListener('beforeunload', warn)
+  clearTimeout(timer)
+})
 </script>
 
 <template>
@@ -226,6 +499,11 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
         </p>
         <p v-else-if="access === 'checking'" role="status">{{ ms ? 'Memuatkan…' : 'Loading…' }}</p>
         <form v-else @submit.prevent="signIn">
+          <NuxtLink to="/account">{{
+            ms
+              ? 'Log masuk dengan akaun penulis atau penyunting'
+              : 'Sign in with a writer or editor account'
+          }}</NuxtLink>
           <label class="kc-field">
             <span class="kc-field__label">{{ ms ? 'Kata laluan studio' : 'Studio password' }}</span>
             <input
@@ -246,6 +524,23 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
     </main>
     <main v-else class="workspace">
       <aside>
+        <div class="identity">
+          <NuxtLink to="/account">{{ viewer?.name }}</NuxtLink>
+          <NuxtLink v-if="viewer?.role === 'administrator'" to="/admin">{{
+            ms ? 'Pentadbiran' : 'Administration'
+          }}</NuxtLink>
+          <button
+            type="button"
+            class="kc-button kc-button--sm kc-button--ghost"
+            :disabled="busy"
+            @click="request(load)"
+          >
+            {{ ms ? 'Muat semula senarai' : 'Refresh list' }}
+          </button>
+        </div>
+        <button v-if="recoverable" class="kc-button kc-button--secondary" @click="recover">
+          {{ ms ? 'Pulihkan perubahan' : 'Recover unsaved changes' }}
+        </button>
         <div class="row">
           <h2 class="eyebrow">{{ ms ? 'Artikel' : 'Articles' }} · {{ articles.length }}</h2>
           <button
@@ -266,18 +561,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
             @click="edit(item)"
           >
             <span :lang="item.locale">{{ item.title }}</span>
-            <small
-              >{{ item.locale.toUpperCase() }} ·
-              {{
-                item.status === 'published'
-                  ? ms
-                    ? 'Diterbitkan'
-                    : 'Published'
-                  : ms
-                    ? 'Draf'
-                    : 'Draft'
-              }}</small
-            >
+            <small>{{ item.locale.toUpperCase() }} · {{ states[item.state] }}</small>
           </button>
         </div>
         <p v-if="!articles.length" class="kc-field__hint">
@@ -308,79 +592,242 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
             }}
           </button>
         </div>
-        <form ref="metadata" @submit.prevent>
-          <label class="kc-field">
-            <span class="kc-field__label">{{ ms ? 'Tajuk' : 'Title' }}</span>
-            <input
-              ref="title"
-              v-model="article.title"
-              class="kc-control"
-              maxlength="180"
-              required
-              @input="suggestSlug"
-            />
-          </label>
-          <div class="columns">
+        <div class="details">
+          <span class="kc-field__hint">
+            {{ states[article.state] }}
+            <template v-if="article.id">
+              · v{{ article.version }} · {{ article.views ?? 0 }}
+              {{ ms ? 'bacaan' : 'views' }}</template
+            >
+          </span>
+          <p v-if="article.state === 'scheduled' && article.scheduledAt">
+            {{ localTime(article.scheduledAt) }} · {{ timeZone }}
+          </p>
+          <p v-if="article.note">{{ article.note }}</p>
+          <p v-if="live && article.state !== 'published'" class="kc-field__hint">
+            {{
+              ms
+                ? 'Versi asal masih terbit sehingga semakan ini diterbitkan.'
+                : 'Readers still see the published version until this revision goes live.'
+            }}
+          </p>
+        </div>
+        <fieldset :disabled="locked">
+          <form ref="metadata" @submit.prevent>
             <label class="kc-field">
-              <span class="kc-field__label">Slug</span>
+              <span class="kc-field__label">{{ ms ? 'Tajuk' : 'Title' }}</span>
               <input
-                v-model="article.slug"
+                ref="title"
+                v-model="article.title"
                 class="kc-control"
-                maxlength="120"
+                maxlength="180"
                 required
-                pattern="[a-z0-9]+(-[a-z0-9]+)*"
-                autocapitalize="off"
-                spellcheck="false"
-                @input="slugEdited = true"
+                @input="suggestSlug"
               />
             </label>
-            <label class="kc-field">
-              <span class="kc-field__label">{{ ms ? 'Bahasa' : 'Language' }}</span>
-              <select v-model="article.locale" class="kc-control">
-                <option value="en" lang="en">English</option>
-                <option value="ms" lang="ms">Bahasa Melayu</option>
-              </select>
-            </label>
-          </div>
-        </form>
-        <StudioSource
-          v-if="preview === null"
-          :key="editSession"
-          v-model="article.html"
-          :busy="busy"
-          :ms="ms"
-          @expired="lock"
-        />
-        <article v-else :lang="article.locale" class="preview">
-          <h2>{{ article.title }}</h2>
-          <ArticleBody :html="preview" />
-        </article>
+            <div class="columns">
+              <label class="kc-field">
+                <span class="kc-field__label">Slug</span>
+                <input
+                  v-model="article.slug"
+                  class="kc-control"
+                  maxlength="120"
+                  required
+                  pattern="[a-z0-9]+(-[a-z0-9]+)*"
+                  autocapitalize="off"
+                  spellcheck="false"
+                  @input="slugEdited = true"
+                />
+              </label>
+              <label class="kc-field">
+                <span class="kc-field__label">{{ ms ? 'Bahasa' : 'Language' }}</span>
+                <select v-model="article.locale" class="kc-control">
+                  <option value="en" lang="en">English</option>
+                  <option value="ms" lang="ms">Bahasa Melayu</option>
+                </select>
+              </label>
+            </div>
+          </form>
+          <details>
+            <summary>{{ ms ? 'Imej muka depan dan carian' : 'Cover and search details' }}</summary>
+            <div class="details">
+              <label class="kc-field"
+                >{{ ms ? 'Huraian carian' : 'Search description' }}
+                <textarea
+                  v-model="article.metadata.description"
+                  class="kc-control kc-control--area"
+                  maxlength="300"
+                />
+              </label>
+              <label class="kc-field"
+                >{{ ms ? 'Pautan terjemahan' : 'Translation URL segment' }}
+                <input
+                  v-model="article.metadata.translationSlug"
+                  class="kc-control"
+                  maxlength="120"
+                />
+              </label>
+              <StudioMediaLibrary :ms="ms" @choose="setCover" />
+              <template v-if="article.metadata.cover">
+                <img
+                  :src="article.metadata.cover"
+                  :alt="article.metadata.alt || ''"
+                  class="cover"
+                />
+                <div class="columns">
+                  <label class="kc-field"
+                    >{{ ms ? 'Teks alternatif muka depan' : 'Cover image description' }}
+                    <input v-model="article.metadata.alt" class="kc-control" maxlength="300" />
+                  </label>
+                  <label class="kc-field"
+                    >{{ ms ? 'Kredit' : 'Cover credit'
+                    }}<input v-model="article.metadata.credit" class="kc-control" maxlength="200"
+                  /></label>
+                </div>
+                <button
+                  type="button"
+                  class="kc-button kc-button--ghost"
+                  @click="setCover({ url: '', alt: '', credit: '' })"
+                >
+                  {{ ms ? 'Buang imej' : 'Remove cover' }}
+                </button>
+              </template>
+            </div>
+          </details>
+          <StudioSource
+            v-if="preview === null"
+            :key="editSession"
+            v-model="article.html"
+            :busy="busy || locked"
+            :ms="ms"
+            @expired="lock"
+          />
+          <article v-else :lang="article.locale" class="preview">
+            <h2>{{ article.title }}</h2>
+            <figure v-if="article.metadata.cover">
+              <img :src="article.metadata.cover" :alt="article.metadata.alt || ''" class="cover" />
+              <figcaption>{{ article.metadata.credit }}</figcaption>
+            </figure>
+            <ArticleBody :html="preview" />
+          </article>
+        </fieldset>
         <div class="row controls">
-          <a v-if="live" :href="`/articles/${original.slug}`" target="_blank" rel="noopener">
+          <a v-if="live" :href="`/articles/${original.liveSlug}`" target="_blank" rel="noopener">
             {{ ms ? 'Lihat artikel' : 'View article' }}
             <kc-icon name="arrow-up-right" aria-hidden="true" />
           </a>
-          <span v-else class="kc-field__hint">{{ ms ? 'Draf peribadi' : 'Private draft' }}</span>
+          <button
+            v-if="article.id"
+            class="kc-button kc-button--sm kc-button--ghost"
+            :aria-expanded="!!history.length"
+            @click="toggleHistory"
+          >
+            {{ ms ? 'Sejarah' : 'History' }}
+          </button>
+          <div class="row">
+            <button v-if="live && !writer" class="kc-button kc-button--ghost" @click="unpublish">
+              {{ ms ? 'Tarik balik' : 'Unpublish' }}
+            </button>
+            <template v-if="!locked">
+              <button class="kc-button kc-button--secondary" @click="save('draft')">
+                {{ ms ? 'Simpan draf' : 'Save draft' }}
+              </button>
+              <button
+                v-if="dirty || !['submitted', 'approved'].includes(article.state)"
+                class="kc-button kc-button--secondary"
+                @click="save('submitted')"
+              >
+                {{ ms ? 'Hantar untuk semakan' : 'Submit for review' }}
+              </button>
+              <button
+                v-if="!writer && !['submitted', 'approved'].includes(article.state)"
+                class="kc-button"
+                @click="save('published')"
+              >
+                {{
+                  live
+                    ? ms
+                      ? 'Kemas kini terbitan'
+                      : 'Update publication'
+                    : ms
+                      ? 'Terbitkan'
+                      : 'Publish'
+                }}
+              </button>
+            </template>
+          </div>
+        </div>
+        <div
+          v-if="!writer && !dirty && ['submitted', 'approved'].includes(article.state)"
+          class="details"
+        >
+          <label class="kc-field"
+            >{{ ms ? 'Nota penyunting' : 'Review note' }}
+            <textarea v-model="feedback" class="kc-control kc-control--area" maxlength="1000" />
+          </label>
           <div class="row">
             <button
               class="kc-button kc-button--secondary"
-              @click="live ? unpublish() : save('draft')"
+              :disabled="!feedback.trim()"
+              @click="decide('request')"
             >
-              {{ live ? (ms ? 'Tarik balik' : 'Unpublish') : ms ? 'Simpan draf' : 'Save draft' }}
+              {{ ms ? 'Minta perubahan' : 'Request changes' }}
             </button>
-            <button class="kc-button" @click="save('published')">
-              {{
-                live
-                  ? ms
-                    ? 'Kemas kini terbitan'
-                    : 'Update publication'
-                  : ms
-                    ? 'Terbitkan'
-                    : 'Publish'
-              }}
+            <button
+              v-if="article.state === 'submitted'"
+              class="kc-button"
+              @click="decide('approve')"
+            >
+              {{ ms ? 'Luluskan' : 'Approve' }}
+            </button>
+            <button v-else class="kc-button" @click="decide('publish')">
+              {{ ms ? 'Terbitkan' : 'Publish' }}
+            </button>
+          </div>
+          <div v-if="article.state === 'approved'" class="row">
+            <label class="kc-field"
+              >{{ ms ? 'Masa terbitan' : 'Publication time' }} ({{ timeZone }})
+              <input v-model="scheduledAt" type="datetime-local" class="kc-control" />
+            </label>
+            <button
+              class="kc-button kc-button--secondary"
+              :disabled="!scheduledAt"
+              @click="decide('schedule')"
+            >
+              {{ ms ? 'Jadualkan' : 'Schedule' }}
             </button>
           </div>
         </div>
+        <button
+          v-if="!writer && article.state === 'scheduled'"
+          class="kc-button kc-button--secondary"
+          @click="decide('cancel')"
+        >
+          {{ ms ? 'Batal jadual' : 'Cancel schedule' }}
+        </button>
+        <button v-if="conflict" class="kc-button kc-button--secondary" @click="forkDraft">
+          {{ ms ? 'Salin ke draf baharu' : 'Copy to a new draft' }}
+        </button>
+        <ol v-if="history.length" class="details history">
+          <li v-for="entry in history" :key="entry.version" class="row">
+            <div>
+              <strong>v{{ entry.version }} · {{ entry.actor }} · {{ entry.action }}</strong>
+              <div>{{ localTime(entry.at) }} · {{ timeZone }}</div>
+              <div v-if="entry.note">{{ entry.note }}</div>
+              <div v-if="entry.scheduledAt">
+                {{ states.scheduled }} · {{ localTime(entry.scheduledAt) }}
+              </div>
+            </div>
+            <button
+              v-if="!locked && entry.version !== article.version"
+              :disabled="dirty"
+              class="kc-button kc-button--sm kc-button--secondary"
+              @click="decide('restore', entry.version)"
+            >
+              {{ ms ? 'Pulihkan' : 'Restore' }} v{{ entry.version }}
+            </button>
+          </li>
+        </ol>
         <span v-if="error" role="alert" class="kc-field__error">{{ error }}</span>
         <span role="status" class="status">{{
           dirty ? (ms ? 'Perubahan belum disimpan' : 'Unsaved changes') : notice
@@ -510,6 +957,43 @@ form,
   border-block: 1px solid var(--kc-line);
   overflow-wrap: anywhere;
 }
+.identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.75rem;
+  overflow-wrap: anywhere;
+}
+.details p,
+.history {
+  margin: 0;
+}
+details .details {
+  margin-top: 1rem;
+}
+.history {
+  padding: 0;
+}
+.history li {
+  border-top: 1px solid var(--kc-line);
+  padding-block: 0.75rem;
+}
+.cover {
+  width: 100%;
+  max-height: 22rem;
+  object-fit: contain;
+}
 .status {
   color: var(--kc-gold-ink);
   text-align: end;
@@ -562,7 +1046,7 @@ form,
     gap: 0.5rem;
   }
   .controls button {
-    flex: 1 0 auto;
+    flex: 1 1 auto;
   }
   .columns {
     grid-template-columns: minmax(0, 1fr);

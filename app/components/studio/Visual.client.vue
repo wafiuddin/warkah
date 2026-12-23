@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Node } from '@tiptap/core'
 import { Image } from '@tiptap/extension-image'
+import { TableKit } from '@tiptap/extension-table'
 import { StarterKit } from '@tiptap/starter-kit'
 import { EditorContent, useEditor } from '@tiptap/vue-3'
 
 const { initial, ms, busy } = defineProps<{ initial: string; ms: boolean; busy?: boolean }>()
-const emit = defineEmits<{ change: [html: string]; unsupported: [] }>()
+const emit = defineEmits<{ change: [html: string] }>()
 
 const figure = Node.create({
   name: 'figure',
@@ -25,8 +26,6 @@ const caption = Node.create({
 const editor = useEditor({
   // Only the sanitized preview enters the parser. Opening it must not rewrite the source.
   content: initial,
-  enableContentCheck: true,
-  onContentError: () => emit('unsupported'),
   onUpdate: ({ editor, transaction }) => {
     // A focus transaction can add the empty paragraph below an image.
     if (transaction.docChanged) emit('change', editor.getHTML())
@@ -41,6 +40,7 @@ const editor = useEditor({
       },
     }),
     Image.configure({ HTMLAttributes: { loading: 'lazy', referrerpolicy: 'no-referrer' } }),
+    TableKit,
     figure,
     caption,
   ],
@@ -74,7 +74,14 @@ watch(
 )
 
 function active(tag: string) {
-  const names: Record<string, string> = { p: 'paragraph', strong: 'bold', em: 'italic' }
+  const names: Record<string, string> = {
+    p: 'paragraph',
+    strong: 'bold',
+    em: 'italic',
+    ul: 'bulletList',
+    ol: 'orderedList',
+    pre: 'codeBlock',
+  }
   return tag === 'h2'
     ? editor.value?.isActive('heading', { level: 2 })
     : editor.value?.isActive(names[tag] ?? tag)
@@ -87,6 +94,20 @@ function format(tag: string) {
   if (tag === 'strong') chain?.toggleBold().run()
   if (tag === 'em') chain?.toggleItalic().run()
   if (tag === 'blockquote') chain?.toggleBlockquote().run()
+  if (tag === 'ul') chain?.toggleBulletList().run()
+  if (tag === 'ol') chain?.toggleOrderedList().run()
+  if (tag === 'pre') chain?.toggleCodeBlock().run()
+  if (tag === 'table') chain?.insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()
+}
+
+function insertLink(href: string, text: string, media: boolean) {
+  const link = { type: 'text', text, marks: [{ type: 'link', attrs: { href } }] }
+  const card = { type: 'blockquote', content: [{ type: 'paragraph', content: [link] }] }
+  editor.value
+    ?.chain()
+    .focus()
+    .insertContent(media ? card : link)
+    .run()
 }
 
 function insertImage(src: string, alt: string, description: string) {
@@ -96,10 +117,33 @@ function insertImage(src: string, alt: string, description: string) {
   editor.value?.chain().focus().insertContent(content).run()
 }
 
-defineExpose({ active, format, insertImage })
+defineExpose({ active, format, insertImage, insertLink })
 </script>
 
 <template>
+  <div v-if="editor?.isActive('table')" class="table-actions">
+    <button
+      type="button"
+      class="kc-button kc-button--sm kc-button--secondary"
+      @click="editor.chain().focus().addRowAfter().run()"
+    >
+      {{ ms ? 'Tambah baris' : 'Add row' }}
+    </button>
+    <button
+      type="button"
+      class="kc-button kc-button--sm kc-button--secondary"
+      @click="editor.chain().focus().addColumnAfter().run()"
+    >
+      {{ ms ? 'Tambah lajur' : 'Add column' }}
+    </button>
+    <button
+      type="button"
+      class="kc-button kc-button--sm kc-button--ghost"
+      @click="editor.chain().focus().deleteTable().run()"
+    >
+      {{ ms ? 'Padam jadual' : 'Remove table' }}
+    </button>
+  </div>
   <EditorContent :editor="editor" class="visual" />
 </template>
 
@@ -147,5 +191,25 @@ defineExpose({ active, format, insertImage })
 }
 .visual :deep(pre) {
   overflow: auto;
+}
+.table-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.visual :deep(.tiptap) {
+  overflow-x: auto;
+}
+.visual :deep(table) {
+  width: 100%;
+  border-collapse: collapse;
+}
+.visual :deep(:is(td, th)) {
+  border: 1px solid var(--kc-edge);
+  padding: 0.5rem;
+}
+.visual :deep(th),
+.visual :deep(.selectedCell) {
+  background: var(--kc-tint);
 }
 </style>

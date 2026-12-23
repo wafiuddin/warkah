@@ -13,6 +13,15 @@ export default defineNuxtConfig({
     ssr: { noExternal: ['unctx'] },
   },
   hooks: {
+    'build:manifest'(manifest) {
+      // Keep Tiptap and its styles behind the visual editor button, even on direct studio visits.
+      const studio = manifest['pages/studio.vue']
+      if (studio?.dynamicImports) {
+        studio.dynamicImports = studio.dynamicImports.filter(
+          (source) => source !== 'components/studio/Visual.client.vue',
+        )
+      }
+    },
     async 'nitro:build:public-assets'({ options }) {
       // Vite collects bundled code licenses. Kencana's embedded fonts have separate notices.
       const licenses = await readFile(

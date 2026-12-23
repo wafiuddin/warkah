@@ -25,7 +25,7 @@ test('an editor can preview, save, publish and withdraw an illustrated story', a
   await button('Sign in').click()
   await button('New article').click()
   await page.getByLabel('Title').fill(title)
-  await expect(page.getByLabel('Slug')).toHaveValue(slug)
+  await expect(page.getByLabel('Slug', { exact: true })).toHaveValue(slug)
   await source.fill(
     '<p onclick="unsafe()">A <strong>blue river</strong>.</p><script>unsafe()</script>',
   )
@@ -193,7 +193,12 @@ test('visual edits round-trip to HTML and preserve captions and unsupported sour
   const table = '<table><tr><td>Pasar</td></tr></table>'
   await source.fill(table)
   await button('Visual editor').click()
+  await expect(body.locator('td')).toHaveText('Pasar')
+  await button('HTML source').click()
+  const definition = '<dl><dt>Pasar</dt><dd>Market</dd></dl>'
+  await source.fill(definition)
+  await button('Visual editor').click()
   await expect(page.getByRole('alert')).toBeVisible()
-  await expect(source).toHaveValue(table)
+  await expect(source).toHaveValue(definition)
   expect(errors).toEqual([])
 })

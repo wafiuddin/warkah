@@ -11,6 +11,13 @@ const switching = ref(false)
 const modeError = ref('')
 const imageDialog = ref<HTMLDialogElement>()
 const imageForm = ref<HTMLFormElement>()
+const libraryUrl = ref('')
+const altText = ref('')
+const credit = ref('')
+const linkDialog = ref<HTMLDialogElement>()
+const mediaCard = ref(false)
+const href = ref('')
+const linkLabel = ref('')
 const uploading = ref(false)
 const error = ref('')
 
@@ -22,6 +29,10 @@ const formats = computed(
       ['strong', ms ? 'Tebal' : 'Bold'],
       ['em', ms ? 'Condong' : 'Italic'],
       ['blockquote', ms ? 'Petikan' : 'Quote'],
+      ['ul', ms ? 'Senarai' : 'Bullet list'],
+      ['ol', ms ? 'Senarai bernombor' : 'Numbered list'],
+      ['pre', ms ? 'Blok kod' : 'Code block'],
+      ['table', ms ? 'Jadual' : 'Table'],
     ] as const,
 )
 
@@ -37,6 +48,16 @@ async function showVisual() {
         body: { html: html.value },
       }),
     ])
+    // Use the sanitized document and keep unsupported structures in HTML mode.
+    const template = document.createElement('template')
+    template.innerHTML = preview.html
+    const supported =
+      'p,h1,h2,h3,h4,h5,h6,br,hr,strong,b,i,em,s,u,blockquote,img,figure,figcaption,pre,code,a,ul,ol,li,table,tbody,thead,tfoot,tr,td,th,col,colgroup'
+    for (const node of template.content.querySelectorAll('*')) {
+      if (!node.matches(supported)) return unsupported()
+      if (node instanceof HTMLTableCellElement && (node.colSpan > 50 || node.rowSpan > 100))
+        return unsupported()
+    }
     initial.value = preview.html
     visual.value = component.default
   } catch (cause) {
@@ -60,6 +81,10 @@ function unsupported() {
 
 function format(tag: string) {
   if (visual.value) editor.value?.format(tag)
+  else if (tag === 'ul' || tag === 'ol') insert(`<${tag}><li>`, `</li></${tag}>`)
+  else if (tag === 'pre') insert('<pre><code>', '</code></pre>')
+  else if (tag === 'table')
+    insert('<table><tr><th>', '</th><th></th></tr><tr><td></td><td></td></tr></table>')
   else insert(`<${tag}>`, `</${tag}>`)
 }
 
@@ -85,15 +110,51 @@ function escapeText(value: string) {
 
 function resetImageForm() {
   imageForm.value?.reset()
+  libraryUrl.value = ''
+  altText.value = ''
+  credit.value = ''
   error.value = ''
+}
+
+function chooseMedia(item: { url: string; alt: string; credit: string }) {
+  libraryUrl.value = item.url
+  altText.value = item.alt
+  credit.value = item.credit
+}
+
+function showLink(media: boolean) {
+  mediaCard.value = media
+  href.value = ''
+  linkLabel.value = source.value
+    ? html.value.slice(source.value.selectionStart, source.value.selectionEnd)
+    : ''
+  linkDialog.value?.showModal()
+}
+
+function insertLink() {
+  let url: URL
+  try {
+    url = new URL(href.value)
+    if (url.protocol !== 'https:' || url.username || url.password) throw new Error()
+  } catch {
+    error.value = ms ? 'Gunakan pautan HTTPS.' : 'Use an HTTPS link.'
+    return
+  }
+  const text = linkLabel.value.trim() || url.hostname
+  linkDialog.value?.close()
+  if (visual.value) return editor.value?.insertLink(url.href, text, mediaCard.value)
+  const link = `<a href="${escapeText(url.href)}">${escapeText(text)}</a>`
+  insert(mediaCard.value ? `<blockquote><p>${link}</p></blockquote>` : link)
 }
 
 async function addImage() {
   const fields = new FormData(imageForm.value)
   const file = fields.get('file')
-  const alt = String(fields.get('alt')).trim()
-  const caption = String(fields.get('caption')).trim()
-  if (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024) {
+  const alt = altText.value.trim()
+  const caption = [String(fields.get('caption')).trim(), credit.value.trim()]
+    .filter(Boolean)
+    .join(' · ')
+  if (!libraryUrl.value && (!(file instanceof File) || !file.size || file.size > 5 * 1024 * 1024)) {
     error.value = ms ? 'Pilih imej sehingga 5 MiB.' : 'Choose an image up to 5 MiB.'
     return
   }
@@ -103,11 +164,15 @@ async function addImage() {
   }
   uploading.value = true
   try {
-    const { url } = await $fetch<{ url: string }>('/api/studio/images', {
-      method: 'POST',
-      headers: { 'Content-Type': file.type },
-      body: file,
-    })
+    let url = libraryUrl.value
+    if (!url && file instanceof File) {
+      const uploaded = await $fetch<{ url: string }>('/api/studio/images', {
+        method: 'POST',
+        headers: { 'Content-Type': file.type },
+        body: file,
+      })
+      url = uploaded.url
+    }
     imageDialog.value?.close()
     if (visual.value) {
       editor.value?.insertImage(url, alt, caption)
@@ -176,6 +241,22 @@ async function addImage() {
         {{ label }}
       </button>
       <button
+        type="button"
+        class="kc-button kc-button--sm kc-button--ghost"
+        :disabled="switching"
+        @click="showLink(false)"
+      >
+        {{ ms ? 'Pautan' : 'Link' }}
+      </button>
+      <button
+        type="button"
+        class="kc-button kc-button--sm kc-button--ghost"
+        :disabled="switching"
+        @click="showLink(true)"
+      >
+        {{ ms ? 'Kad media' : 'Media card' }}
+      </button>
+      <button
         class="kc-button kc-button--sm kc-button--secondary"
         type="button"
         :disabled="switching"
@@ -193,7 +274,6 @@ async function addImage() {
       :ms="ms"
       :busy="busy"
       @change="html = $event"
-      @unsupported="unsupported"
     />
     <textarea
       v-else
@@ -224,15 +304,53 @@ async function addImage() {
           : 'Unsupported markup is removed. Preview your story before publishing.'
       }}
     </span>
+    <dialog ref="linkDialog" aria-labelledby="link-heading" @close="error = ''">
+      <form @submit.prevent="insertLink">
+        <h2 id="link-heading">
+          {{ mediaCard ? (ms ? 'Kad media' : 'Media card') : ms ? 'Pautan' : 'Link' }}
+        </h2>
+        <p v-if="mediaCard" class="kc-field__hint">
+          {{
+            ms
+              ? 'Pembaca membuka media di laman asal.'
+              : 'Readers open the media on its original site.'
+          }}
+        </p>
+        <label class="kc-field"
+          >URL<input v-model="href" class="kc-control" type="url" placeholder="https://" required
+        /></label>
+        <label class="kc-field"
+          >{{ ms ? 'Teks pautan' : 'Link text'
+          }}<input v-model="linkLabel" class="kc-control" required
+        /></label>
+        <span v-if="error" role="alert" class="kc-field__error">{{ error }}</span>
+        <div class="formats">
+          <button type="button" class="kc-button kc-button--ghost" @click="linkDialog?.close()">
+            {{ ms ? 'Batal' : 'Cancel' }}
+          </button>
+          <button class="kc-button" type="submit">{{ ms ? 'Sisip pautan' : 'Insert link' }}</button>
+        </div>
+      </form>
+    </dialog>
     <dialog
       ref="imageDialog"
       aria-labelledby="image-heading"
       @cancel="uploading && $event.preventDefault()"
       @close="resetImageForm"
     >
+      <h2 id="image-heading">{{ ms ? 'Sisip imej' : 'Insert image' }}</h2>
+      <details>
+        <summary>{{ ms ? 'Guna imej sedia ada' : 'Reuse an image' }}</summary>
+        <StudioMediaLibrary :ms="ms" @choose="chooseMedia" />
+      </details>
       <form ref="imageForm" @submit.prevent="addImage">
-        <h2 id="image-heading">{{ ms ? 'Sisip imej' : 'Insert image' }}</h2>
-        <label class="kc-field">
+        <div v-if="libraryUrl" class="formats">
+          <img :src="libraryUrl" width="84" :alt="altText" />
+          <button class="kc-button kc-button--ghost" type="button" @click="resetImageForm">
+            {{ ms ? 'Muat naik fail lain' : 'Upload another file' }}
+          </button>
+        </div>
+        <label v-else class="kc-field">
           <span class="kc-field__label">{{ ms ? 'Fail imej' : 'Image file' }}</span>
           <input
             name="file"
@@ -247,7 +365,11 @@ async function addImage() {
         </label>
         <label class="kc-field">
           <span class="kc-field__label">{{ ms ? 'Teks alternatif' : 'Alt text' }}</span>
-          <input name="alt" class="kc-control" required />
+          <input v-model="altText" name="alt" class="kc-control" required />
+        </label>
+        <label class="kc-field">
+          <span class="kc-field__label">{{ ms ? 'Kredit imej' : 'Image credit' }}</span>
+          <input v-model="credit" class="kc-control" />
         </label>
         <label class="kc-field">
           <span class="kc-field__label">{{ ms ? 'Kapsyen (pilihan)' : 'Caption (optional)' }}</span>
@@ -333,6 +455,12 @@ dialog {
 }
 dialog::backdrop {
   background: rgb(16 10 4 / 0.58);
+}
+details {
+  margin-block: 1rem;
+}
+summary {
+  cursor: pointer;
 }
 form {
   display: grid;
