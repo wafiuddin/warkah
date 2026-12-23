@@ -1,20 +1,14 @@
-import { desc, ne } from 'drizzle-orm'
+import { desc } from 'drizzle-orm'
+import { articleRevisions } from '../../db/editorial'
 import { articles } from '../../db/schema'
 
 export default defineEventHandler(async (event) => {
-  requireStudio(event)
+  const viewer = await requireStudio(event)
   const rows = await database()
-    .select({
-      id: articles.id,
-      version: articles.version,
-      slug: articles.slug,
-      locale: articles.locale,
-      status: articles.status,
-      title: articles.title,
-      body: articles.body,
-    })
+    .select({ row: articles, revision: articleRevisions })
     .from(articles)
-    .where(ne(articles.status, 'scheduled'))
+    .leftJoin(articleRevisions, latestCopy)
+    .where(studioScope(viewer))
     .orderBy(desc(articles.updatedAt))
-  return rows.map(({ body, ...article }) => ({ ...article, html: body.html }))
+  return rows.map(({ row, revision }) => workingArticle(row, revision))
 })

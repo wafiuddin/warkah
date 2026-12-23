@@ -17,6 +17,8 @@ try {
   try {
     run('server/db/migrate.ts')
     if (process.argv.includes('--studio')) {
+      // The integration suite never reads or writes an operator's object store.
+      env.WARKAH_S3_BUCKET = ''
       env.WARKAH_TEST_STUDIO = '1'
       env.WARKAH_STUDIO_PASSWORD = randomBytes(32).toString('hex')
       env.WARKAH_UPLOAD_DIR = await mkdtemp(join(tmpdir(), 'warkah-test-'))

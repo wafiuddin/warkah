@@ -1,18 +1,12 @@
-import { readFile } from 'node:fs/promises'
-
 export default defineEventHandler(async (event) => {
   setResponseHeader(event, 'Cache-Control', 'private, no-store')
-  const { url, path } = storedImage(getRouterParam(event, 'id') ?? '')
-  if (!(await hasStudioSession(event)) && !(await isPublicImage(url))) {
+  const id = getRouterParam(event, 'id') ?? ''
+  const image = storedImage(id)
+  if (!(await mayReadImage(id, await getViewer(event)))) {
     throw createError({ statusCode: 404, statusMessage: 'Image not found' })
   }
 
-  const bytes = await readFile(path).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === 'ENOENT') {
-      throw createError({ statusCode: 404, statusMessage: 'Image not found' })
-    }
-    throw error
-  })
+  const bytes = await image.read().catch(mediaError)
   setResponseHeaders(event, {
     'Content-Type': 'image/webp',
     'Content-Length': bytes.length,

@@ -1,4 +1,4 @@
-export default defineEventHandler((event) => {
-  signOutEditor(event)
+export default defineEventHandler(async (event) => {
+  await signOutEditor(event)
   return { ok: true }
 })

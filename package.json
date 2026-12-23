@@ -18,6 +18,7 @@
     "db:seed": "node --env-file-if-exists=.env server/db/seed.ts",
     "test:db": "node --env-file-if-exists=.env scripts/test-database.mjs",
     "test:studio": "node --env-file-if-exists=.env scripts/test-database.mjs --studio",
+    "test:storage": "node --env-file-if-exists=.env scripts/test-storage.mjs",
     "typecheck": "nuxt typecheck",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
@@ -25,9 +26,11 @@
     "check": "npm run format:check && npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
+    "@aws-sdk/client-s3": "3.1196.0",
     "@kaikid/kencana": "1.2.0",
     "@tiptap/core": "3.35.3",
     "@tiptap/extension-image": "3.35.3",
+    "@tiptap/extension-table": "3.35.3",
     "@tiptap/pm": "3.35.3",
     "@tiptap/starter-kit": "3.35.3",
     "@tiptap/vue-3": "3.35.3",
@@ -49,5 +52,16 @@
     "typescript": "~5.9.0",
     "vitest": "4.1.12",
     "vue-tsc": "3.3.11"
+  },
+  "overrides": {
+    "@mapbox/node-pre-gyp": {
+      "tar": "8.1.12"
+    },
+    "readdir-glob": {
+      "minimatch": "11.0.22"
+    },
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
   }
 }

@@ -39,6 +39,12 @@ services:
     environment:
       <<: *database
       WARKAH_STUDIO_PASSWORD: ${WARKAH_STUDIO_PASSWORD:-}
+      WARKAH_SITE_URL: ${WARKAH_SITE_URL:-http://127.0.0.1:${WARKAH_PORT:-3000}}
+      WARKAH_S3_BUCKET: ${WARKAH_S3_BUCKET:-}
+      WARKAH_S3_ENDPOINT: ${WARKAH_S3_ENDPOINT:-}
+      WARKAH_S3_REGION: ${WARKAH_S3_REGION:-us-east-1}
+      WARKAH_S3_ACCESS_KEY_ID: ${WARKAH_S3_ACCESS_KEY_ID:-}
+      WARKAH_S3_SECRET_ACCESS_KEY: ${WARKAH_S3_SECRET_ACCESS_KEY:-}
     restart: unless-stopped
     ports:
       - '127.0.0.1:${WARKAH_PORT:-3000}:3000'

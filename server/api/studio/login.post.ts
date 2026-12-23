@@ -1,5 +1,4 @@
 export default defineEventHandler(async (event) => {
-  const { password } = await studioInput(event)
-  signInEditor(event, password)
-  return { ok: true }
+  const { password, email } = await studioInput(event, 4096)
+  return signInEditor(event, password, email)
 })

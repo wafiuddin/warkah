@@ -1,6 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import { mkdir, writeFile } from 'node:fs/promises'
-import { dirname } from 'node:path'
+import { media } from '../../db/community'
 import sharp from 'sharp'
 
 const maxBytes = 5 * 1024 * 1024
@@ -15,7 +14,7 @@ function imageType(bytes: Buffer) {
 }
 
 export default defineEventHandler(async (event) => {
-  await requireStudio(event)
+  const viewer = await requireStudio(event)
   const length = getRequestHeader(event, 'content-length')
   if (!length || !/^\d+$/.test(length) || getRequestHeader(event, 'transfer-encoding')) {
     throw createError({ statusCode: 411, statusMessage: 'Content-Length required' })
@@ -47,8 +46,10 @@ export default defineEventHandler(async (event) => {
     throw createError({ statusCode: 400, statusMessage: 'Invalid image or over 25 megapixels' })
   }
 
-  const { path, url } = storedImage(randomUUID())
-  await mkdir(dirname(path), { recursive: true, mode: 0o700 })
-  await writeFile(path, encoded, { flag: 'wx', mode: 0o600 })
+  const id = randomUUID()
+  const { put, url } = storedImage(id)
+  await put(encoded).catch(mediaError)
+  await database().insert(media).values({ id, ownerId: viewer.id })
+  await recordActivity(viewer.id, 'upload', url)
   return { url }
 })
