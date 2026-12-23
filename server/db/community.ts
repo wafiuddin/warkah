@@ -1,5 +1,7 @@
+import { sql } from 'drizzle-orm'
 import {
   boolean,
+  date,
   index,
   integer,
   pgEnum,
@@ -11,6 +13,23 @@ import {
 } from 'drizzle-orm/pg-core'
 import { articles } from './schema.ts'
 import { users } from './accounts.ts'
+
+export const dailyViews = pgTable(
+  'article_daily_views',
+  {
+    day: date('day')
+      .notNull()
+      .default(sql`(current_timestamp at time zone 'Asia/Kuala_Lumpur')::date`),
+    articleId: uuid('article_id')
+      .notNull()
+      .references(() => articles.id, { onDelete: 'cascade' }),
+    views: integer('views').notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.day, t.articleId] }),
+    index('article_daily_views_article_idx').on(t.articleId),
+  ],
+)
 
 export const settings = pgTable('publication_settings', {
   id: integer('id').primaryKey().default(1),
