@@ -38,8 +38,8 @@ Work in order. Keep each change reviewable and commit it with the tests and docu
 
 ### M1 · Repository, architecture, database and branding
 
-- [ ] Create an independent private GitHub repository on `main` with a locked Nuxt toolchain, Kencana and automated checks.
-- [ ] Establish the Warkah masthead, bilingual copy and reading modes. Verify the initial HTML and hydrated controls on mobile and desktop.
+- [x] Create an independent private GitHub repository on `main` with a locked Nuxt toolchain, Kencana and automated checks.
+- [x] Establish the Warkah masthead, bilingual copy and reading modes. Verify the initial HTML and hydrated controls on mobile and desktop.
 - [ ] Start PostgreSQL with Docker Compose. Document environment variables, local startup, reset and backup commands. Keep credentials out of Git.
 - [ ] Configure Drizzle and add the first migration for authors, articles, categories and tags. Define unique public slugs, locale, publication state and timestamps.
 - [ ] Seed a draft, a published article and a future scheduled article. A tested server query must return only published stories whose publication time has arrived. Repeat setup from an empty database and confirm records survive a restart.

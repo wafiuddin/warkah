@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 460 510">
+  <defs>
+    <mask id="edges">
+      <rect x="41" y="34" width="378" height="432" fill="white" stroke="black" stroke-width="9" stroke-dasharray=".1 13.4" stroke-linecap="round"/>
+    </mask>
+    <clipPath id="scene"><rect x="66" y="59" width="328" height="348"/></clipPath>
+    <pattern id="lines" width="10" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 2h10" stroke="#eed9a3" stroke-width=".8" opacity=".35"/>
+    </pattern>
+    <g id="palm">
+      <path d="M4 172Q-30 92 0 0Q-21 89 15 172" fill="#173f3a"/>
+      <path d="M0 2Q-35-30-75 8L-58 3l-8 7Q-29-4 0 2Q-56 11-55 55l14-21-3 16Q-20 15 0 4Q-19 29-6 59L0 28l3 9L2 4Q37 23 40 53l4-20 4 9Q50 11 4 2Q33-4 64 15L53 3l17 6Q42-27 2-1Q6-22 33-40Q1-38-2-5Q-16-46-51-32Q-24-23 0 2" fill="#173f3a"/>
+    </g>
+  </defs>
+  <g transform="rotate(5 230 250)">
+    <g mask="url(#edges)">
+      <rect x="41" y="34" width="378" height="432" fill="#f7eac6"/>
+      <rect x="41" y="34" width="378" height="432" fill="none" stroke="#ceb88e" stroke-width="15"/>
+    </g>
+    <rect x="58" y="51" width="344" height="398" fill="none" stroke="#214f46" stroke-width="2"/>
+    <g clip-path="url(#scene)">
+      <path fill="#ebca8c" d="M66 59h328v348H66z"/>
+      <circle cx="272" cy="155" r="62" fill="#c84b22"/>
+      <path fill="#fff0c0" d="M56 101h48q23-35 49-11 12-10 25 4h55l-152 13Zm283 13q18-25 36-11 10-16 30-4v14l-122 7Zm-40 32 107-10v11Z"/>
+      <path fill="#bc733c" d="M50 226 186 143 258 192 338 157 404 184V311H50Z"/>
+      <path fill="#71917b" d="m53 162 65 15 47 39 49-23 69 14 63-37 55-11v137H53Z"/>
+      <path fill="#326a58" d="M56 247q38-53 90-17l55 8q46-33 99-19 28-22 43-17l65-29v115H53Z"/>
+      <path fill="#f2d48b" d="M66 257h332v162H66z"/>
+      <path fill="#69a08c" d="M59 268h242l-99 8 141 1-86 6 32 5-163 21 111-3-45 13 94-4-57 15 158-37-74-4 83-25v150H61Z"/>
+      <path fill="#153e36" d="m383 225 22 4v53l-134-14 66-3-30-9 26-13 8 4Z"/>
+      <path d="M56 140h350v125H56zM56 302h350v125H56Z" fill="url(#lines)"/>
+      <g stroke="#3f3228" stroke-width="4">
+        <path d="M127 232v41m41-36v35m22-40v37m25-39v37"/>
+        <path fill="#ffe1a0" d="M120 223h98v31h-98z"/>
+        <path fill="#b9482a" d="m104 226 29-35h67l32 35z"/>
+        <path fill="#f3ba6c" d="m159 226 29-35 29 35v28h-58z"/>
+        <path fill="none" d="m149 231 39-44 40 45"/>
+      </g>
+      <path fill="#412c21" d="M133 231h15v14h-15zm45-4h18v27h-18z"/>
+      <use href="#palm" transform="translate(104 148) scale(.82)"/>
+      <use href="#palm" transform="translate(358 193) scale(.42)"/>
+      <path d="M61 240q20-14 42 7l23 7 70 11-32 7 62 4-85 5 32 5-117 26z" fill="#163e37"/>
+      <path d="M70 297h80l-20 4 48-3m29-13h45m-82 63h76m8-52h53m-98 7h37m-23 54 128-11m-102 17 68-2" fill="none" stroke="#ffe2a7" stroke-width="3"/>
+      <g fill="#35291e">
+        <path d="M200 318q61 15 132-7l-21 18h-90z"/>
+        <path d="m276 321 4-21 6-2 12 24z"/>
+        <circle cx="282" cy="295" r="5"/>
+        <path d="M271 297l10-11 14 9z"/>
+        <path stroke="#35291e" stroke-width="3" d="m287 301 27 42"/>
+        <path d="m213 334 95-2-60 5 39 3-78-3z"/>
+      </g>
+      <path d="M66 302q45 15 51 53l-8-45 35 50 31-25-12 31 56-14-28 17 63 14 58-8 37-24-13 18 29-7 37-52v101H59Z" fill="#173f3a"/>
+      <path d="m89 392-22-52 55 50-13-31 42 34 4-17 38 35H66zm235 16 54-35-15 23 35-27v42Z" fill="#4b7d5d"/>
+      <path d="m207 119 7 5 8-9m19 10 7 3 5-7m-33 16 5 3 3-5" stroke="#35291e" fill="none" stroke-width="2.5"/>
+    </g>
+    <g fill="#214f46" font-family="Georgia,serif">
+      <text x="67" y="438" font-size="22" letter-spacing="5">WARKAH</text>
+      <text x="393" y="438" font-size="19" text-anchor="end">01</text>
+    </g>
+    <path d="M211 431h138" stroke="#214f46" stroke-width="2"/>
+  </g>
+  <g transform="rotate(-14 369 375)" stroke="#623120" opacity=".82" fill="none">
+    <circle cx="367" cy="384" r="62" stroke-width="3"/>
+    <circle cx="367" cy="384" r="54" stroke-width="1.5"/>
+    <path stroke-width="3" d="M318 366h98m-98 36h98m-240-33q27-13 55 0t55 0l18-6m-128 21q27-13 55 0t55 0l18-6m-128 21q27-13 55 0t55 0l18-6"/>
+    <text x="367" y="391" text-anchor="middle" font-family="Georgia,serif" font-size="18" font-weight="bold" fill="#623120" stroke="none">WARKAH</text>
+    <path d="m367 342 7 7-7 7-7-7zm0 70 7 7-7 7-7-7z" fill="#623120"/>
+  </g>
+</svg>
