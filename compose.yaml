@@ -1,6 +1,14 @@
+x-database: &database
+  PGHOST: db
+  PGPORT: '5432'
+  PGDATABASE: ${PGDATABASE:?Set PGDATABASE in .env}
+  PGUSER: ${PGUSER:?Set PGUSER in .env}
+  PGPASSWORD: ${PGPASSWORD:?Set a local PGPASSWORD in .env}
+
 services:
   db:
     image: postgres:17-alpine
+    restart: unless-stopped
     environment:
       POSTGRES_DB: ${PGDATABASE:?Set PGDATABASE in .env}
       POSTGRES_USER: ${PGUSER:?Set PGUSER in .env}
@@ -15,5 +23,31 @@ services:
       timeout: 3s
       retries: 30
 
+  migrate:
+    build:
+      context: .
+      target: database
+    environment: *database
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      target: web
+    environment:
+      <<: *database
+      WARKAH_STUDIO_PASSWORD: ${WARKAH_STUDIO_PASSWORD:-}
+    restart: unless-stopped
+    ports:
+      - '127.0.0.1:${WARKAH_PORT:-3000}:3000'
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   pgdata:
+  uploads:

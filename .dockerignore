@@ -1,0 +1,21 @@
+# Only the application, migration sources and build inputs belong in the context.
+**
+!package.json
+!package-lock.json
+!LICENSE
+!nuxt.config.ts
+!tsconfig.json
+!app/**
+!public/**
+!server/**
+!drizzle/**
+
+# Also exclude local files nested under any source directory.
+**/.*
+**/node_modules
+**/uploads
+**/*.pem
+**/*.key
+**/*.log
+**/*.dump
+**/*.tsbuildinfo
