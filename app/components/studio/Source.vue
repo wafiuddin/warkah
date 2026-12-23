@@ -291,6 +291,34 @@ async function addImage() {
 .formats > :first-child {
   margin-right: auto;
 }
+@media (max-width: 32rem) {
+  .modes {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .modes .kc-button,
+  .kc-field > .formats .kc-button {
+    padding-inline: 0.375rem;
+    min-width: 0;
+  }
+  .kc-field > .formats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .kc-field > .formats .kc-field__label {
+    grid-column: 1 / -1;
+  }
+  .kc-field > .formats kc-icon {
+    display: none;
+  }
+  .kc-field > .formats .kc-button {
+    white-space: normal;
+    line-height: 1.15;
+  }
+  dialog {
+    max-width: calc(100% - 4rem);
+  }
+}
 textarea {
   font: 0.95rem/1.65 var(--kc-mono);
   padding: 1rem;

@@ -147,6 +147,7 @@ test('the studio rejects unauthorized writes, invalid files, duplicate slugs and
 test('visual edits round-trip to HTML and preserve captions and unsupported source', async ({
   page,
 }) => {
+  await page.setViewportSize({ width: 320, height: 760 })
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   const button = (name: string) => page.getByRole('button', { name, exact: true })
@@ -186,6 +187,7 @@ test('visual edits round-trip to HTML and preserve captions and unsupported sour
   expect(await source.inputValue()).toContain('alt="Buah mangga"')
   await button('Visual editor').click()
   await expect(body.locator('figcaption')).toHaveText('Pasar & gerai')
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
   await button('Save draft').click()
   await expect(page.getByRole('status')).toHaveText('Draft saved.')
   const table = '<table><tr><td>Pasar</td></tr></table>'

@@ -355,7 +355,7 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
           <h2>{{ article.title }}</h2>
           <ArticleBody :html="preview" />
         </article>
-        <div class="row">
+        <div class="row controls">
           <a v-if="live" :href="`/articles/${original.slug}`" target="_blank" rel="noopener">
             {{ ms ? 'Lihat artikel' : 'View article' }}
             <kc-icon name="arrow-up-right" aria-hidden="true" />
@@ -534,6 +534,36 @@ form,
   }
 }
 @media (max-width: 32rem) {
+  .brand {
+    font-size: 2rem;
+  }
+  bdi {
+    font-size: 1.4rem;
+  }
+  header,
+  fieldset > .row {
+    gap: 0.5rem;
+  }
+  header .kc-button,
+  fieldset .kc-button {
+    padding-inline: 0.625rem;
+  }
+  .workspace {
+    padding-top: 1rem;
+  }
+  .story {
+    padding: 0.75rem;
+  }
+  .workspace h1 {
+    font-size: 1.75rem;
+  }
+  .controls > .row {
+    width: 100%;
+    gap: 0.5rem;
+  }
+  .controls button {
+    flex: 1 0 auto;
+  }
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
