@@ -2,7 +2,7 @@
 
 A bilingual Malaysian publication and editorial studio, built with Nuxt 4, TypeScript and [Kencana](https://github.com/wafiuddin/kencana/releases/tag/v1.2.0).
 
-**M1 is in progress.** The starter renders a letter from the editors in English and Bahasa Melayu. The Kopi palette supports Suria and Purnama reading modes. The language and mode are saved in browser cookies and applied during server rendering. The letter is sample copy in `app/app.vue`. The database, public news feed, accounts and writing studio are still planned.
+**M1 is in progress.** The starter renders a letter from the editors in English and Bahasa Melayu. The Kopi palette supports Suria and Purnama reading modes. The language and mode are saved in browser cookies and applied during server rendering. The letter is sample copy in `app/app.vue`. The public news feed, accounts and writing studio are still planned.
 
 [Read the ten-milestone roadmap](ROADMAP.md) · [Continue M1](ROADMAP.md#m1--repository-architecture-database-and-branding)
 
@@ -16,6 +16,24 @@ npm run dev
 ```
 
 Open [localhost:3000](http://localhost:3000). The opening page requires no database, environment file or external account.
+
+## Local PostgreSQL
+
+Install Docker with Compose. On first use, copy `.env.example` to `.env` and set `PGPASSWORD` to a fresh local password. Keep `.env` private. The defaults connect to `PGHOST=127.0.0.1` on `PGPORT=5433`. Change `PGPORT` if it is busy. Compose uses `PGDATABASE`, `PGUSER` and `PGPASSWORD` to initialize the database on first startup. Editing these values later will not change an existing database.
+
+```sh
+docker compose up -d --wait db
+docker compose ps db
+```
+
+Use `docker compose stop db` to stop PostgreSQL. The named volume survives stops, restarts and `docker compose down`. To back up the database to a new file in the ignored `.data` directory, run
+
+```sh
+mkdir -p .data
+docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > ".data/warkah-$(date +%Y%m%d-%H%M%S).dump"
+```
+
+**Reset only disposable local data.** `docker compose down --volumes` deletes the database. Run the startup commands again to create a fresh one.
 
 ## Check a change
 
@@ -31,7 +49,7 @@ The first command checks formatting and types, runs Vitest and builds the produc
 
 Open this repository as the workspace. Start with the first unchecked item in [M1](ROADMAP.md#m1--repository-architecture-database-and-branding). You can paste the following prompt to resume work.
 
-> Read README.md and ROADMAP.md. Continue M1 by adding local PostgreSQL with Docker Compose and Drizzle migrations. Seed one published, one draft and one scheduled article. Test that the public query returns only articles eligible at the supplied time, including the publication boundary. Verify persistence after a restart. Document the commands, run the checks, update the roadmap and commit each completed change separately.
+> Read README.md and ROADMAP.md. Continue M1 by adding Drizzle migrations to the local PostgreSQL setup. Seed one published, one draft and one scheduled article. Test that the public query returns only articles eligible at the supplied time, including the publication boundary. Verify persistence after a restart. Document the commands, run the checks, update the roadmap and commit each completed change separately.
 
 Keep the database client and queries on the server. Keep the app independent from the Kencana checkout. Install Kencana from npm and register only the controls used after the app mounts. See the [consumer guide](https://github.com/wafiuddin/kencana/blob/v1.2.0/docs/usage.md) in the installed package.
 
