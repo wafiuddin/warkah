@@ -1,69 +1,68 @@
 # Warkah
 
-A bilingual Malaysian publication and editorial studio, built with Nuxt 4, TypeScript and [Kencana](https://github.com/wafiuddin/kencana/releases/tag/v1.2.0).
+Warkah is a self-hosted Malaysian publication with a bilingual reading room and a private writing studio. Publish in English or Bahasa Melayu, edit HTML, upload photographs and preview the result before it goes live. Readers can switch between Suria and Purnama.
 
-**M1 is complete.** The starter renders a letter from the editors in English and Bahasa Melayu. The Kopi palette supports Suria and Purnama reading modes. The language and mode are saved in browser cookies and applied during server rendering. The letter is sample copy in `app/app.vue`. The public news feed, accounts and writing studio are still planned.
+**Early release for one editor.** The studio uses one owner password and a single web process. Multi-user roles, scheduled publishing and revision history are still on the [roadmap](ROADMAP.md).
 
-[Read the ten-milestone roadmap](ROADMAP.md) · [Continue M2](ROADMAP.md#m2--public-homepage-and-reading-experience)
+## Run your own copy
 
-## Run locally
+From a checkout of this repository, use Docker with Compose v2 or later, a POSIX shell and OpenSSL. The containers include Node 24 and PostgreSQL 17.
 
-Use Node 24 and npm. With nvm installed, run `nvm use` in this directory first.
+```sh
+sh scripts/setup.sh
+docker compose up --build -d --wait
+```
+
+Open [the front page](http://127.0.0.1:3000/) or [the studio](http://127.0.0.1:3000/studio). Use the generated `WARKAH_STUDIO_PASSWORD` in your local `.env`. Keep that file private. Setup leaves existing settings alone. You can also copy `.env.example` and fill in both passwords manually.
+
+A fresh site shows the editors’ letter and has no database articles. Compose runs migrations before starting the web server. The database and uploads live in separate named volumes. The default ports listen on loopback.
+
+Read [Self-hosting](docs/self-hosting.md) for configuration, HTTPS, upgrades, backups, restoration and troubleshooting.
+
+## Write and publish
+
+1. Sign in and select **New article**. Enter a title and choose the language. You can edit the suggested URL slug.
+2. Write HTML or use the visual editor for basic formatting. The visual editor pastes plain text and reformats HTML when you edit. Keep advanced markup such as tables in HTML source. **Insert image** accepts JPEG, PNG and WebP up to 5 MiB and 25 megapixels. Describe the image and optionally add a caption.
+3. Use **Preview** to check the result. The server removes scripts, event handlers, inline styles and unsafe links. External HTTPS images load from their original hosts. Uploaded images are converted to WebP.
+4. **Save draft** stores a private story. **Publish** makes it visible in its language and at `/articles/<slug>`. **Update publication** changes the live story immediately. **Unpublish** moves the saved version back to drafts. Save any unsaved changes separately.
+
+Saving is manual. Keep a copy of unsaved text before refreshing. A stale tab cannot overwrite a newer version. Uploaded images are public only while referenced by a visible article. Unused files stay in storage. The homepage lists the 20 most recent stories per language. Older published stories remain accessible by direct link.
+
+## Develop locally
+
+Use Node 24 and npm. Run `nvm use` first if you use nvm. Stop the Compose web service before using its port for the dev server.
 
 ```sh
 npm ci
+sh scripts/setup.sh
+docker compose up -d --wait db
+npm run db:migrate
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). The opening page requires no database, environment file or external account.
+The editors’ letter also runs without a database or `.env`. Local development stores uploads in the ignored `uploads/` directory. Use a separate database for development if your Compose site contains real stories.
 
-## Local PostgreSQL
+For an optional demo, run `npm run db:seed` on a development database. It inserts a published English story, a Malay draft and a future scheduled story. Existing slugs are skipped. Public queries require `published` and a publication time at or before the server clock. Scheduled stories remain private until explicitly published.
 
-Install Docker with Compose. On first use, copy `.env.example` to `.env` and set `PGPASSWORD` to a fresh local password. Keep `.env` private. The defaults connect to `PGHOST=127.0.0.1` on `PGPORT=5433`. Change `PGPORT` if it is busy. Compose uses `PGDATABASE`, `PGUSER` and `PGPASSWORD` to initialize the database on first startup. Editing these values later will not change an existing database.
+After editing `server/db/schema.ts`, run `npm run db:generate -- --name=describe_change`. Review the generated SQL, run `npm run db:migrate` and commit the migration with its metadata. Keep database clients and queries on the server.
 
-```sh
-docker compose up -d --wait db
-docker compose ps db
-npm run db:migrate
-```
-
-The migration command applies pending SQL files from `drizzle/`. It reads the same PostgreSQL settings as Compose. If you change `server/db/schema.ts`, run `npm run db:generate -- --name=describe_change`, review the SQL, apply it with `npm run db:migrate` and commit both the migration and its metadata.
-
-For development, `npm run db:seed` inserts three sample stories and skips existing slugs. Only `first-crossing` is public. `di-tepi-sungai` is a draft and `after-the-rain` is scheduled a week ahead. A public story must have status `published` and a publication time at or before the server clock. Scheduling still requires an explicit state change.
-
-Run `npm run test:db` with PostgreSQL running. It creates a disposable database, applies migrations twice, tests repeatable seeding and publication boundaries, then drops that test database. The Compose user has the necessary database creation rights. To check persistence, run `docker compose restart db`, wait for `docker compose up -d --wait db` and compare the output of this command before and after the restart.
-
-```sh
-docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, slug, status, publish_at FROM articles ORDER BY slug"'
-```
-
-Use `docker compose stop db` to stop PostgreSQL. The named volume survives stops, restarts and `docker compose down`. To back up the database to a new file in the ignored `.data` directory, run
-
-```sh
-mkdir -p .data
-docker compose exec -T db sh -c 'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc' > ".data/warkah-$(date +%Y%m%d-%H%M%S).dump"
-```
-
-**Reset only disposable local data.** `docker compose down --volumes` deletes the database. Run the startup commands again to create a fresh one.
-
-## Check a change
+## Verify changes
 
 ```sh
 npm run check
+npm run test:db
 npx --no-install playwright install chromium
-npm run test:e2e
+npm run test:studio
 ```
 
-The first command checks formatting and types, runs Vitest and builds the production server. Playwright starts that build on loopback port 4377. Rebuild after changes. GitHub Actions runs these checks on pull requests and pushes to `main`.
+`check` checks formatting and types, runs Vitest and builds the production server. The two integration commands create and drop disposable databases on the configured PostgreSQL server. Use the local Compose user, which has database creation rights. The studio tests run the production build on loopback port 4377 with a separate password and temporary uploads. They include the reader tests. Rebuild after changes. For a database-free reader check, use `npm run test:e2e`.
 
-## Continue in a new session
+Start with [the roadmap](ROADMAP.md) for planned work. Keep each change reviewable, add relevant tests and update the documentation. Use focused Conventional Commits with a `Changelog` trailer and no Jira prefix. Use your GitHub noreply identity. Keep credentials and uploaded media out of Git.
 
-Start with the first unchecked item in [M2](ROADMAP.md#m2--public-homepage-and-reading-experience). Document the commands, run the checks, update the roadmap and commit each completed change separately.
+Use Kencana from npm independently of its source checkout. Register only the controls used after the app mounts. The installed package includes a consumer guide at `node_modules/@kaikid/kencana/docs/usage.md`.
 
-Keep the database client and queries on the server. Keep the app independent from the Kencana checkout. Install Kencana from npm and register only the controls used after the app mounts. See the [consumer guide](https://github.com/wafiuddin/kencana/blob/v1.2.0/docs/usage.md) in the installed package.
+## License and credits
 
-Use focused Conventional Commits with a `Changelog` trailer and no Jira ticket prefix. Follow the repository’s existing GitHub noreply author identity. Keep secrets and uploaded media out of source control. Public hosting is undecided.
+Warkah is available under the [MIT license](LICENSE). The npm package is marked private to prevent accidental registry publication. Production builds serve bundled client and font notices at `/third-party-notices.txt`.
 
-## Design notes
-
-The Rumi and Jawi masthead uses the [Dewan Bahasa dan Pustaka spelling of Warkah](https://prpm.dbp.gov.my/Cari1?d=10456&keyword=warkah). The illustration in `public/river.svg` is original to this project.
+The interface uses the published [Kencana](https://github.com/wafiuddin/kencana) package. The Rumi and Jawi masthead follows the [Dewan Bahasa dan Pustaka spelling](https://prpm.dbp.gov.my/Cari1?d=10456&keyword=warkah). The illustration in `public/river.svg` is original to Warkah.
