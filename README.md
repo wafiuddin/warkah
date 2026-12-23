@@ -2,9 +2,9 @@
 
 A bilingual Malaysian publication and editorial studio, built with Nuxt 4, TypeScript and [Kencana](https://github.com/wafiuddin/kencana/releases/tag/v1.2.0).
 
-**M1 is in progress.** The starter renders a letter from the editors in English and Bahasa Melayu. The Kopi palette supports Suria and Purnama reading modes. The language and mode are saved in browser cookies and applied during server rendering. The letter is sample copy in `app/app.vue`. The public news feed, accounts and writing studio are still planned.
+**M1 is complete.** The starter renders a letter from the editors in English and Bahasa Melayu. The Kopi palette supports Suria and Purnama reading modes. The language and mode are saved in browser cookies and applied during server rendering. The letter is sample copy in `app/app.vue`. The public news feed, accounts and writing studio are still planned.
 
-[Read the ten-milestone roadmap](ROADMAP.md) · [Continue M1](ROADMAP.md#m1--repository-architecture-database-and-branding)
+[Read the ten-milestone roadmap](ROADMAP.md) · [Continue M2](ROADMAP.md#m2--public-homepage-and-reading-experience)
 
 ## Run locally
 
@@ -29,6 +29,14 @@ npm run db:migrate
 
 The migration command applies pending SQL files from `drizzle/`. It reads the same PostgreSQL settings as Compose. If you change `server/db/schema.ts`, run `npm run db:generate -- --name=describe_change`, review the SQL, apply it with `npm run db:migrate` and commit both the migration and its metadata.
 
+For development, `npm run db:seed` inserts three sample stories and skips existing slugs. Only `first-crossing` is public. `di-tepi-sungai` is a draft and `after-the-rain` is scheduled a week ahead. A public story must have status `published` and a publication time at or before the server clock. Scheduling still requires an explicit state change.
+
+Run `npm run test:db` with PostgreSQL running. It creates a disposable database, applies migrations twice, tests repeatable seeding and publication boundaries, then drops that test database. The Compose user has the necessary database creation rights. To check persistence, run `docker compose restart db`, wait for `docker compose up -d --wait db` and compare the output of this command before and after the restart.
+
+```sh
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT id, slug, status, publish_at FROM articles ORDER BY slug"'
+```
+
 Use `docker compose stop db` to stop PostgreSQL. The named volume survives stops, restarts and `docker compose down`. To back up the database to a new file in the ignored `.data` directory, run
 
 ```sh
@@ -50,9 +58,7 @@ The first command checks formatting and types, runs Vitest and builds the produc
 
 ## Continue in a new session
 
-Open this repository as the workspace. Start with the first unchecked item in [M1](ROADMAP.md#m1--repository-architecture-database-and-branding). You can paste the following prompt to resume work.
-
-> Read README.md and ROADMAP.md. Continue M1 by seeding one published, one draft and one scheduled article. Test that the public query returns only articles eligible at the supplied time, including the publication boundary. Verify persistence after a restart. Document the commands, run the checks, update the roadmap and commit each completed change separately.
+Start with the first unchecked item in [M2](ROADMAP.md#m2--public-homepage-and-reading-experience). Document the commands, run the checks, update the roadmap and commit each completed change separately.
 
 Keep the database client and queries on the server. Keep the app independent from the Kencana checkout. Install Kencana from npm and register only the controls used after the app mounts. See the [consumer guide](https://github.com/wafiuddin/kencana/blob/v1.2.0/docs/usage.md) in the installed package.
 

@@ -53,7 +53,7 @@ export const articles = pgTable(
       .references(() => categories.id),
     locale: locale('locale').notNull(),
     title: text('title').notNull(),
-    body: jsonb('body').$type<{ type: 'doc'; content: unknown[] }>().notNull(),
+    body: jsonb('body').$type<{ type: 'html'; html: string; images: string[] }>().notNull(),
     status: articleStatus('status').default('draft').notNull(),
     publishAt: timestamp('publish_at', { withTimezone: true }),
   },
