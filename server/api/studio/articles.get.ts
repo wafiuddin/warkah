@@ -6,6 +6,7 @@ export default defineEventHandler(async (event) => {
   const rows = await database()
     .select({
       id: articles.id,
+      version: articles.version,
       slug: articles.slug,
       locale: articles.locale,
       status: articles.status,

@@ -8,10 +8,9 @@ export default defineEventHandler(async (event) => {
   requireStudio(event)
   const input = await studioInput(event)
   const { id, slug, locale, status } = input
+  const existing = id === undefined ? null : currentArticle(input)
   const title = typeof input.title === 'string' ? input.title.trim() : ''
   if (
-    (id !== undefined &&
-      (typeof id !== 'string' || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id))) ||
     !title ||
     title.length > 180 ||
     typeof slug !== 'string' ||
@@ -40,15 +39,20 @@ export default defineEventHandler(async (event) => {
   const fields = { title, slug, locale, status, body: { type: 'html', html, images } } as const
   try {
     const [saved] = await database().transaction(async (tx) => {
-      if (id) {
+      if (existing) {
         // Editing a live article keeps its original publication date.
         const publishAt =
           status === 'published' ? sql`coalesce(${articles.publishAt}, now())` : null
         return tx
           .update(articles)
-          .set({ ...fields, publishAt })
-          .where(and(eq(articles.id, id), ne(articles.status, 'scheduled')))
-          .returning({ id: articles.id })
+          .set({ ...fields, publishAt, version: sql`${articles.version} + 1` })
+          .where(
+            and(
+              existing,
+              status === 'draft' ? eq(articles.status, 'draft') : ne(articles.status, 'scheduled'),
+            ),
+          )
+          .returning({ id: articles.id, version: articles.version })
       }
       return tx
         .insert(articles)
@@ -57,10 +61,10 @@ export default defineEventHandler(async (event) => {
           ...fields,
           publishAt: status === 'published' ? new Date() : null,
         })
-        .returning({ id: articles.id })
+        .returning({ id: articles.id, version: articles.version })
     })
-    if (!saved) throw createError({ statusCode: 404, statusMessage: 'Article unavailable' })
-    return { id: saved.id, title, slug, locale, status, html }
+    if (!saved) throw articleConflict()
+    return { ...saved, title, slug, locale, status, html }
   } catch (error) {
     if (error instanceof Error && (error.cause as { code?: string })?.code === '23505') {
       throw createError({ statusCode: 409, statusMessage: 'Choose a different slug' })

@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm'
 import {
   check,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -53,6 +54,7 @@ export const articles = pgTable(
       .references(() => categories.id),
     locale: locale('locale').notNull(),
     title: text('title').notNull(),
+    version: integer('version').notNull().default(1),
     body: jsonb('body').$type<{ type: 'html'; html: string; images: string[] }>().notNull(),
     status: articleStatus('status').default('draft').notNull(),
     publishAt: timestamp('publish_at', { withTimezone: true }),

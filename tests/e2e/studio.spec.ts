@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto'
+import { unlink } from 'node:fs/promises'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
 
@@ -93,6 +95,8 @@ test('an editor can preview, save, publish and withdraw an illustrated story', a
   expect(photo.headers()['content-type']).toContain('image/webp')
   expect(photo.headers()['cache-control']).toContain('no-store')
 
+  // A partial media restore must never prevent taking a story offline.
+  await unlink(join(process.env.WARKAH_UPLOAD_DIR!, url.split('/').pop() + '.webp'))
   page.once('dialog', (prompt) => prompt.accept())
   await button('Unpublish').click()
   await expect(page.getByRole('status')).toHaveText('Draft saved.')
@@ -101,4 +105,41 @@ test('an editor can preview, save, publish and withdraw an illustrated story', a
   await expect(page.getByLabel('Studio password')).toBeVisible()
   expect((await page.request.get('/api/studio/articles')).status()).toBe(401)
   expect(errors).toEqual([])
+})
+
+test('the studio rejects unauthorized writes, invalid files, duplicate slugs and stale edits', async ({
+  request,
+}) => {
+  const post = (route: string, data: object) => request.post('/api/studio/' + route, { data })
+  for (const endpoint of ['articles', 'unpublish', 'images', 'preview']) {
+    expect((await post(endpoint, {})).status()).toBe(401)
+  }
+  expect((await post('login', { password: 'wrong' })).status()).toBe(401)
+  expect((await post('login', { password: process.env.WARKAH_STUDIO_PASSWORD })).ok()).toBe(true)
+  const crossOrigin = await request.post('/api/studio/preview', {
+    headers: { origin: 'https://example.invalid' },
+    data: { html: 'No' },
+  })
+  expect(crossOrigin.status()).toBe(403)
+  const upload = await request.post('/api/studio/images', {
+    headers: { 'content-type': 'image/png' },
+    data: Buffer.from('this is not an image'),
+  })
+  expect(upload.status()).toBe(415)
+
+  const data = {
+    slug: 'cerita-' + randomUUID(),
+    title: 'Di pasar',
+    status: 'published',
+    locale: 'ms',
+    html: '<p>Pagi ini.</p>',
+  }
+  expect((await post('articles', { ...data, slug: '../private' })).status()).toBe(400)
+  const created = await post('articles', data)
+  expect(created.status()).toBe(200)
+  expect((await post('articles', data)).status()).toBe(409)
+  const saved = await created.json()
+  expect((await post('unpublish', saved)).ok()).toBe(true)
+  expect((await post('articles', saved)).status()).toBe(409)
+  expect((await request.get('/api/articles/' + data.slug)).status()).toBe(404)
 })

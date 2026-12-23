@@ -1,9 +1,31 @@
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import type { H3Event } from 'h3'
+import { and, eq } from 'drizzle-orm'
+import { articles } from '../db/schema'
 
 const cookie = 'warkah-studio'
 const lifetime = 8 * 60 * 60
 const sessions = new Map<string, number>()
+
+export function currentArticle({ id, version }: Record<string, unknown>) {
+  if (
+    typeof id !== 'string' ||
+    !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id) ||
+    typeof version !== 'number' ||
+    !Number.isSafeInteger(version) ||
+    version < 1
+  ) {
+    throw createError({ statusCode: 400, statusMessage: 'Invalid article or version' })
+  }
+  return and(eq(articles.id, id), eq(articles.version, version))
+}
+
+export function articleConflict() {
+  return createError({
+    statusCode: 409,
+    statusMessage: 'The article changed. Copy your edits and reload before saving.',
+  })
+}
 
 export function studioPassword() {
   const password = process.env.WARKAH_STUDIO_PASSWORD

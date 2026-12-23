@@ -3,6 +3,7 @@ import type { Language } from '~/utils/reading'
 
 type Article = {
   id?: string
+  version?: number
   slug: string
   title: string
   locale: Language
@@ -141,18 +142,28 @@ function togglePreview() {
   })
 }
 
-function save(status: Article['status']) {
-  if (!metadata.value?.reportValidity()) return
+function unpublish() {
   if (
-    live.value &&
-    status === 'draft' &&
     !window.confirm(
       ms.value
-        ? 'Simpan sebagai draf dan tarik balik artikel ini daripada paparan umum?'
-        : 'Save as a draft and remove this article from public view?',
+        ? 'Tarik balik terbitan? Perubahan baharu masih perlu disimpan.'
+        : 'Move the published version to drafts? Any new edits will still need saving.',
     )
   )
     return
+  request(async () => {
+    const { id, version } = original.value
+    const result = await $fetch('/api/studio/unpublish', { method: 'POST', body: { id, version } })
+    const saved: Article = { ...original.value, ...result, status: 'draft' }
+    articles.value = [saved, ...articles.value.filter((item) => item.id !== id)]
+    original.value = saved
+    article.value = { ...article.value, ...result, status: 'draft' }
+    notice.value = ms.value ? 'Draf disimpan.' : 'Draft saved.'
+  })
+}
+
+function save(status: Article['status']) {
+  if (!metadata.value?.reportValidity()) return
   request(async () => {
     const saved = await $fetch<Article>('/api/studio/articles', {
       method: 'POST',
@@ -330,7 +341,13 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
             </label>
           </div>
         </form>
-        <StudioSource v-if="preview === null" v-model="article.html" :ms="ms" @expired="lock" />
+        <StudioSource
+          v-if="preview === null"
+          :key="`${article.id}-${article.version}`"
+          v-model="article.html"
+          :ms="ms"
+          @expired="lock"
+        />
         <article v-else :lang="article.locale" class="preview">
           <h2>{{ article.title }}</h2>
           <ArticleBody :html="preview" />
@@ -342,7 +359,10 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
           </a>
           <span v-else class="kc-field__hint">{{ ms ? 'Draf peribadi' : 'Private draft' }}</span>
           <div class="row">
-            <button class="kc-button kc-button--secondary" @click="save('draft')">
+            <button
+              class="kc-button kc-button--secondary"
+              @click="live ? unpublish() : save('draft')"
+            >
               {{ live ? (ms ? 'Tarik balik' : 'Unpublish') : ms ? 'Simpan draf' : 'Save draft' }}
             </button>
             <button class="kc-button" @click="save('published')">
