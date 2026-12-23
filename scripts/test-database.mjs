@@ -23,7 +23,7 @@ try {
       env.WARKAH_STUDIO_PASSWORD = randomBytes(32).toString('hex')
       env.WARKAH_UPLOAD_DIR = await mkdtemp(join(tmpdir(), 'warkah-test-'))
       try {
-        run('node_modules/@playwright/test/cli.js', 'test')
+        run('node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(3))
       } finally {
         await rm(env.WARKAH_UPLOAD_DIR, { recursive: true, force: true })
       }
