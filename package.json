@@ -26,6 +26,11 @@
   },
   "dependencies": {
     "@kaikid/kencana": "1.2.0",
+    "@tiptap/core": "3.35.3",
+    "@tiptap/extension-image": "3.35.3",
+    "@tiptap/pm": "3.35.3",
+    "@tiptap/starter-kit": "3.35.3",
+    "@tiptap/vue-3": "3.35.3",
     "drizzle-orm": "0.45.4",
     "nuxt": "4.6.4",
     "pg": "8.23.1",

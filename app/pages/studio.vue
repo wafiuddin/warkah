@@ -36,6 +36,7 @@ function emptyArticle(): Article {
 const article = ref(emptyArticle())
 const original = shallowRef(emptyArticle())
 const slugEdited = ref(false)
+const editSession = ref(0)
 const live = computed(() => original.value.status === 'published')
 const dirty = computed(() => {
   const { title, slug, locale, html } = original.value
@@ -60,6 +61,7 @@ function suggestSlug() {
 }
 
 function setArticle(item: Article) {
+  editSession.value++
   original.value = item
   article.value = { ...item }
   slugEdited.value = !!item.id
@@ -343,8 +345,9 @@ onBeforeUnmount(() => window.removeEventListener('beforeunload', warn))
         </form>
         <StudioSource
           v-if="preview === null"
-          :key="`${article.id}-${article.version}`"
+          :key="editSession"
           v-model="article.html"
+          :busy="busy"
           :ms="ms"
           @expired="lock"
         />

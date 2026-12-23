@@ -1,8 +1,14 @@
 <script setup lang="ts">
 const html = defineModel<string>({ required: true })
-const { ms } = defineProps<{ ms: boolean }>()
+const { ms, busy } = defineProps<{ ms: boolean; busy?: boolean }>()
 const emit = defineEmits<{ expired: [] }>()
 const source = ref<HTMLTextAreaElement>()
+type Visual = (typeof import('./Visual.client.vue'))['default']
+const visual = shallowRef<Visual>()
+const editor = ref<InstanceType<Visual>>()
+const initial = ref('')
+const switching = ref(false)
+const modeError = ref('')
 const imageDialog = ref<HTMLDialogElement>()
 const imageForm = ref<HTMLFormElement>()
 const uploading = ref(false)
@@ -18,6 +24,44 @@ const formats = computed(
       ['blockquote', ms ? 'Petikan' : 'Quote'],
     ] as const,
 )
+
+async function showVisual() {
+  if (visual.value || switching.value) return
+  modeError.value = ''
+  switching.value = true
+  try {
+    const [component, preview] = await Promise.all([
+      import('./Visual.client.vue'),
+      $fetch<{ html: string }>('/api/studio/preview', {
+        method: 'POST',
+        body: { html: html.value },
+      }),
+    ])
+    initial.value = preview.html
+    visual.value = component.default
+  } catch (cause) {
+    const { status, data } = cause as { status?: number; data?: { statusMessage?: string } }
+    if (status === 401) emit('expired')
+    else
+      modeError.value =
+        data?.statusMessage ||
+        (ms ? 'Editor visual tidak tersedia.' : 'Could not load the visual editor.')
+  } finally {
+    switching.value = false
+  }
+}
+
+function unsupported() {
+  visual.value = undefined
+  modeError.value = ms
+    ? 'Teruskan menyunting dalam HTML untuk mengekalkan format ini.'
+    : 'Keep editing in HTML source to preserve this formatting.'
+}
+
+function format(tag: string) {
+  if (visual.value) editor.value?.format(tag)
+  else insert(`<${tag}>`, `</${tag}>`)
+}
 
 function insert(before: string, after = '') {
   const textarea = source.value!
@@ -64,11 +108,15 @@ async function addImage() {
       headers: { 'Content-Type': file.type },
       body: file,
     })
+    imageDialog.value?.close()
+    if (visual.value) {
+      editor.value?.insertImage(url, alt, caption)
+      return
+    }
     const img = `<img src="${escapeText(url)}" alt="${escapeText(alt)}">`
     const figure = caption
       ? `<figure>${img}<figcaption>${escapeText(caption)}</figcaption></figure>`
       : img
-    imageDialog.value?.close()
     insert(figure)
   } catch (cause) {
     const { status, data } = cause as { status?: number; data?: { statusMessage?: string } }
@@ -86,39 +134,90 @@ async function addImage() {
 
 <template>
   <div class="kc-field">
+    <div class="modes" role="group" :aria-label="ms ? 'Mod suntingan' : 'Editing mode'">
+      <button
+        type="button"
+        class="kc-button kc-button--sm"
+        :class="{ 'kc-button--ghost': visual }"
+        :disabled="switching"
+        :aria-pressed="!visual"
+        @click="visual = undefined"
+      >
+        <kc-icon name="code" aria-hidden="true" />
+        {{ ms ? 'Kod HTML' : 'HTML source' }}
+      </button>
+      <button
+        type="button"
+        class="kc-button kc-button--sm"
+        :class="{ 'kc-button--ghost': !visual }"
+        :disabled="switching"
+        :aria-busy="switching"
+        :aria-pressed="!!visual"
+        @click="showVisual"
+      >
+        <kc-icon name="edit" aria-hidden="true" />
+        {{ ms ? 'Editor visual' : 'Visual editor' }}
+      </button>
+    </div>
+    <span v-if="modeError" role="alert" class="kc-field__error">{{ modeError }}</span>
     <div class="formats">
-      <label for="source" class="kc-field__label">HTML</label>
+      <span v-if="visual" class="kc-field__label">{{ ms ? 'Isi artikel' : 'Article body' }}</span>
+      <label v-else for="source" class="kc-field__label">HTML</label>
       <button
         v-for="[tag, label] in formats"
         :key="tag"
         class="kc-button kc-button--sm kc-button--ghost"
         type="button"
-        @click="insert(`<${tag}>`, `</${tag}>`)"
+        :disabled="switching"
+        :aria-pressed="editor?.active(tag)"
+        @mousedown.prevent
+        @click="format(tag)"
       >
         {{ label }}
       </button>
       <button
         class="kc-button kc-button--sm kc-button--secondary"
         type="button"
+        :disabled="switching"
         @click="imageDialog?.showModal()"
       >
         <kc-icon name="image" aria-hidden="true" />
         {{ ms ? 'Sisip imej' : 'Insert image' }}
       </button>
     </div>
+    <component
+      v-if="visual"
+      :is="visual"
+      ref="editor"
+      :initial="initial"
+      :ms="ms"
+      :busy="busy"
+      @change="html = $event"
+      @unsupported="unsupported"
+    />
     <textarea
+      v-else
       id="source"
       ref="source"
       v-model="html"
       class="kc-control kc-control--area"
       maxlength="100000"
       rows="13"
+      :disabled="switching"
+      @input="modeError = ''"
       autocapitalize="off"
       spellcheck="false"
       :placeholder="ms ? '<p>Mulakan cerita anda…</p>' : '<p>Begin your story…</p>'"
       aria-describedby="source-hint"
     />
-    <span id="source-hint" class="kc-field__hint">
+    <span v-if="visual" id="source-hint" class="kc-field__hint">
+      {{
+        ms
+          ? 'Tampal sebagai teks biasa. Suntingan visual akan memformat semula HTML.'
+          : 'Paste as plain text. Visual edits will reformat the HTML.'
+      }}
+    </span>
+    <span v-else id="source-hint" class="kc-field__hint">
       {{
         ms
           ? 'Kod yang tidak dibenarkan akan dibuang. Semak pratonton sebelum terbit.'
@@ -174,11 +273,20 @@ async function addImage() {
 </template>
 
 <style scoped>
+.modes,
 .formats {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
   align-items: center;
+}
+.modes {
+  padding-bottom: 0.6rem;
+  border-bottom: 1px solid var(--kc-line);
+}
+.formats [aria-pressed='true'] {
+  background: var(--kc-tint);
+  text-decoration: underline;
 }
 .formats > :first-child {
   margin-right: auto;

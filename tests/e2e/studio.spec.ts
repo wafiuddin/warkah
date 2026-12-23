@@ -143,3 +143,55 @@ test('the studio rejects unauthorized writes, invalid files, duplicate slugs and
   expect((await post('articles', saved)).status()).toBe(409)
   expect((await request.get('/api/articles/' + data.slug)).status()).toBe(404)
 })
+
+test('visual edits round-trip to HTML and preserve captions and unsupported source', async ({
+  page,
+}) => {
+  const errors: string[] = []
+  page.on('pageerror', (error) => errors.push(error.message))
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  await page.request.post('/api/studio/login', {
+    data: { password: process.env.WARKAH_STUDIO_PASSWORD },
+  })
+  await page.goto('/studio')
+  await page.getByLabel('Title').fill('Pasar pagi')
+  await page.getByLabel('Language').selectOption('ms')
+  const source = page.getByLabel('HTML', { exact: true })
+  const body = page.getByRole('textbox', { name: 'Article body' })
+  await source.fill('<p>Buah tempatan</p>')
+  await button('Visual editor').click()
+  await expect(body).toHaveText('Buah tempatan')
+  await body.click()
+  await page.keyboard.press('End')
+  await page.keyboard.type(' di pasar')
+  await button('Heading').click()
+  await expect(body.locator('h2')).toHaveText('Buah tempatan di pasar')
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await button('Insert image').click()
+  const buffer = await sharp({
+    create: { width: 20, height: 10, channels: 3, background: 'orange' },
+  })
+    .jpeg()
+    .toBuffer()
+  await page
+    .getByLabel('Image file')
+    .setInputFiles({ name: 'fruit.jpg', mimeType: 'image/jpeg', buffer })
+  await page.getByLabel('Alt text').fill('Buah mangga')
+  await page.getByLabel('Caption').fill('Pasar & gerai')
+  await button('Add to article').click()
+  await expect(body.locator('figcaption')).toHaveText('Pasar & gerai')
+  await button('HTML source').click()
+  expect(await source.inputValue()).toContain('<h2>Buah tempatan di pasar</h2>')
+  expect(await source.inputValue()).toContain('alt="Buah mangga"')
+  await button('Visual editor').click()
+  await expect(body.locator('figcaption')).toHaveText('Pasar & gerai')
+  await button('Save draft').click()
+  await expect(page.getByRole('status')).toHaveText('Draft saved.')
+  const table = '<table><tr><td>Pasar</td></tr></table>'
+  await source.fill(table)
+  await button('Visual editor').click()
+  await expect(page.getByRole('alert')).toBeVisible()
+  await expect(source).toHaveValue(table)
+  expect(errors).toEqual([])
+})
