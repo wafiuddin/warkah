@@ -24,7 +24,10 @@ Install Docker with Compose. On first use, copy `.env.example` to `.env` and set
 ```sh
 docker compose up -d --wait db
 docker compose ps db
+npm run db:migrate
 ```
+
+The migration command applies pending SQL files from `drizzle/`. It reads the same PostgreSQL settings as Compose. If you change `server/db/schema.ts`, run `npm run db:generate -- --name=describe_change`, review the SQL, apply it with `npm run db:migrate` and commit both the migration and its metadata.
 
 Use `docker compose stop db` to stop PostgreSQL. The named volume survives stops, restarts and `docker compose down`. To back up the database to a new file in the ignored `.data` directory, run
 
@@ -49,7 +52,7 @@ The first command checks formatting and types, runs Vitest and builds the produc
 
 Open this repository as the workspace. Start with the first unchecked item in [M1](ROADMAP.md#m1--repository-architecture-database-and-branding). You can paste the following prompt to resume work.
 
-> Read README.md and ROADMAP.md. Continue M1 by adding Drizzle migrations to the local PostgreSQL setup. Seed one published, one draft and one scheduled article. Test that the public query returns only articles eligible at the supplied time, including the publication boundary. Verify persistence after a restart. Document the commands, run the checks, update the roadmap and commit each completed change separately.
+> Read README.md and ROADMAP.md. Continue M1 by seeding one published, one draft and one scheduled article. Test that the public query returns only articles eligible at the supplied time, including the publication boundary. Verify persistence after a restart. Document the commands, run the checks, update the roadmap and commit each completed change separately.
 
 Keep the database client and queries on the server. Keep the app independent from the Kencana checkout. Install Kencana from npm and register only the controls used after the app mounts. See the [consumer guide](https://github.com/wafiuddin/kencana/blob/v1.2.0/docs/usage.md) in the installed package.
 

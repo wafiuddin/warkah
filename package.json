@@ -12,6 +12,8 @@
     "build": "nuxt build",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env server/db/migrate.ts",
     "typecheck": "nuxt typecheck",
     "test": "vitest run tests/unit",
     "test:e2e": "playwright test",
@@ -20,13 +22,17 @@
   },
   "dependencies": {
     "@kaikid/kencana": "1.2.0",
+    "drizzle-orm": "0.45.4",
     "nuxt": "4.6.4",
+    "pg": "8.23.1",
     "vue": "3.5.44",
     "vue-router": "5.7.6"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@types/node": "^24.0.0",
+    "@types/pg": "8.23.1",
+    "drizzle-kit": "0.31.11",
     "prettier": "3.5.3",
     "typescript": "~5.9.0",
     "vitest": "4.1.12",

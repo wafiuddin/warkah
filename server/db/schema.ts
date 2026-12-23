@@ -1,0 +1,80 @@
+import { sql } from 'drizzle-orm'
+import {
+  check,
+  index,
+  jsonb,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core'
+
+export const locale = pgEnum('locale', ['en', 'ms'])
+export const articleStatus = pgEnum('article_status', ['draft', 'scheduled', 'published'])
+
+function publicFields() {
+  return {
+    id: uuid('id').defaultRandom().primaryKey(),
+    slug: text('slug').notNull().unique(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .defaultNow()
+      .notNull()
+      .$onUpdate(() => new Date()),
+  }
+}
+
+export const authors = pgTable('authors', {
+  ...publicFields(),
+  name: text('name').notNull(),
+})
+
+export const categories = pgTable('categories', {
+  ...publicFields(),
+  name: text('name').notNull(),
+})
+
+export const tags = pgTable('tags', {
+  ...publicFields(),
+  name: text('name').notNull(),
+})
+
+export const articles = pgTable(
+  'articles',
+  {
+    ...publicFields(),
+    authorId: uuid('author_id')
+      .notNull()
+      .references(() => authors.id),
+    categoryId: uuid('category_id')
+      .notNull()
+      .references(() => categories.id),
+    locale: locale('locale').notNull(),
+    title: text('title').notNull(),
+    body: jsonb('body').$type<{ type: 'doc'; content: unknown[] }>().notNull(),
+    status: articleStatus('status').default('draft').notNull(),
+    publishAt: timestamp('publish_at', { withTimezone: true }),
+  },
+  (table) => [
+    check(
+      'articles_require_publish_time',
+      sql`${table.status} = 'draft' or ${table.publishAt} is not null`,
+    ),
+    index('articles_publication_idx').on(table.status, table.publishAt, table.slug),
+  ],
+)
+
+export const articleTags = pgTable(
+  'article_tags',
+  {
+    articleId: uuid('article_id')
+      .notNull()
+      .references(() => articles.id, { onDelete: 'cascade' }),
+    tagId: uuid('tag_id')
+      .notNull()
+      .references(() => tags.id, { onDelete: 'cascade' }),
+  },
+  (table) => [primaryKey({ columns: [table.articleId, table.tagId] })],
+)
