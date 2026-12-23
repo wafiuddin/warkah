@@ -1,36 +1,57 @@
 # Warkah
 
-Warkah is a self-hosted Malaysian publication with a bilingual reading room and a private writing studio. Publish in English or Bahasa Melayu, edit HTML, upload photographs and preview the result before it goes live. Readers can switch between Suria and Purnama.
+Warkah is a self-hosted publishing platform for English and Bahasa Melayu. Write HTML or use a visual editor, upload photographs, review revisions with your team and schedule stories. Readers can switch between Suria and Purnama, search both editions, save articles and join discussions.
 
-**Early release for one editor.** The studio uses one owner password and a single web process. Multi-user roles, scheduled publishing and revision history are still on the [roadmap](ROADMAP.md).
+[What's new in 1.0.0](docs/releases/v1.0.0.md) · [Self-hosting](docs/self-hosting.md) · [Writing guide](docs/editorial.md) · [Administration](docs/administration.md)
+
+![Warkah front page with an illustrated lead article, language switcher and the latest stories](docs/front-page.png)
 
 ## Run your own copy
 
-From a checkout of this repository, use Docker with Compose v2 or later, a POSIX shell and OpenSSL. The containers include Node 24 and PostgreSQL 17.
+Use Docker with Compose v2, a POSIX shell and OpenSSL. The containers include Node 24 and PostgreSQL 17. The first build needs network access to download images and dependencies.
+
+Download `warkah-1.0.0.tar.gz` and its `.sha256` file from the [GitHub release](https://github.com/wafiuddin/warkah/releases/tag/v1.0.0). This repository and its release downloads currently require access. Anyone with the MIT-licensed source can run an independent installation. If you already have a checkout, skip extraction.
+
+```sh
+shasum -a 256 -c warkah-1.0.0.tar.gz.sha256
+tar -xzf warkah-1.0.0.tar.gz
+cd warkah-1.0.0
+```
+
+On Linux you can use `sha256sum -c warkah-1.0.0.tar.gz.sha256`. Stop if the checksum fails. Run the following in the source directory.
 
 ```sh
 sh scripts/setup.sh
 docker compose up --build -d --wait
+docker compose ps -a
 ```
 
-Open [the front page](http://127.0.0.1:3000/) or [the studio](http://127.0.0.1:3000/studio). Use the generated `WARKAH_STUDIO_PASSWORD` in your local `.env`. Keep that file private. Setup leaves existing settings alone. You can also copy `.env.example` and fill in both passwords manually.
+Open [the front page](http://127.0.0.1:3000/). A fresh site displays the editors’ letter. [Health](http://127.0.0.1:3000/api/health) should report version `1.0.0` and database `ready`. The migration container exits successfully. PostgreSQL and uploaded files use persistent volumes. Both host ports listen on loopback.
 
-A fresh site shows the editors’ letter and has no database articles. Compose runs migrations before starting the web server. The database and uploads live in separate named volumes. The default ports listen on loopback.
+**Upgrading an existing site?** [Back up and follow the upgrade steps](docs/self-hosting.md#upgrade-from-010) first. Keep the same Compose project name to reuse your volumes.
 
-Read [Self-hosting](docs/self-hosting.md) for configuration, HTTPS, upgrades, backups, restoration and troubleshooting.
+## Publish your first article
 
-## Write and publish
+1. Open [Writing studio](http://127.0.0.1:3000/studio) and enter the generated `WARKAH_STUDIO_PASSWORD` from your local `.env`. Keep this password and file private. Setup preserves an existing file.
+2. Choose **New article**, enter a title, check the suggested slug and select a language.
+3. Write in **HTML source** or **Visual editor**. Try headings, links, lists, quotes, code or tables. Use **Insert image** to upload a JPEG, PNG or WebP up to 5 MiB and 25 megapixels. Add a description, caption and credit. Select a cover under **Cover and search details**.
+4. Use **Preview** to check the sanitized article. Save a private draft, then choose **Publish**. Open **View article** to see the public copy. Later drafts stay private while the previous version remains live.
+5. In [Administration](http://127.0.0.1:3000/admin), select **Stories** to mark a lead story or breaking news and assign sections and tags.
 
-1. Sign in and select **New article**. Enter a title and choose the language. You can edit the suggested URL slug.
-2. Write HTML or use the visual editor for basic formatting. The visual editor pastes plain text and reformats HTML when you edit. Keep advanced markup such as tables in HTML source. **Insert image** accepts JPEG, PNG and WebP up to 5 MiB and 25 megapixels. Describe the image and optionally add a caption.
-3. Use **Preview** to check the result. The server removes scripts, event handlers, inline styles and unsafe links. External HTTPS images load from their original hosts. Uploaded images are converted to WebP.
-4. **Save draft** stores a private story. **Publish** makes it visible in its language and at `/articles/<slug>`. **Update publication** changes the live story immediately. **Unpublish** moves the saved version back to drafts. Save any unsaved changes separately.
+For a team, ask contributors to [register](http://127.0.0.1:3000/account) and save their recovery codes. New accounts start as readers. Verify identities before assigning staff roles in **Users**. Registration starts open. You can close it in **Settings**. Warkah does not send email or verify addresses.
 
-Saving is manual. Keep a copy of unsaved text before refreshing. A stale tab cannot overwrite a newer version. Uploaded images are public only while referenced by a visible article. Unused files stay in storage. The homepage lists the 20 most recent stories per language. Older published stories remain accessible by direct link.
+| Guide                                       | Covers                                                                             |
+| ------------------------------------------- | ---------------------------------------------------------------------------------- |
+| [Writing and publishing](docs/editorial.md) | HTML, visual editing, uploads, autosave, conflicts, history, review and scheduling |
+| [Accounts](docs/accounts.md)                | Owner access, roles, profiles, sessions and recovery                               |
+| [Reading and discovery](docs/reading.md)    | Language, themes, search, author pages, translations, RSS and sitemap              |
+| [Administration](docs/administration.md)    | Placement, media, discussion, moderation, view counts and activity                 |
+| [Self-hosting](docs/self-hosting.md)        | Configuration, HTTPS, local or S3 storage, backups, restore and rollback           |
+| [Release checklist](docs/releasing.md)      | Build, verify and package a release                                                |
 
 ## Develop locally
 
-Use Node 24 and npm. Run `nvm use` first if you use nvm. Stop the Compose web service before using its port for the dev server.
+Use Node 24 and npm. Run `nvm use` first if you use nvm. Use a separate Compose project and database for development when your installation contains real stories. Stop the Compose web service before using its port for the dev server.
 
 ```sh
 npm ci
@@ -40,26 +61,22 @@ npm run db:migrate
 npm run dev
 ```
 
-The editors’ letter also runs without a database or `.env`. Local development stores uploads in the ignored `uploads/` directory. Use a separate database for development if your Compose site contains real stories.
+Without a database or `.env`, the editors’ letter still works. Local Node uses the ignored `uploads/` directory. For a development demo, `npm run db:seed` adds a published English article, a Malay draft and a scheduled example. Existing slugs are skipped. The scheduled example has no approved revision and stays private.
 
-For an optional demo, run `npm run db:seed` on a development database. It inserts a published English story, a Malay draft and a future scheduled story. Existing slugs are skipped. Public queries require `published` and a publication time at or before the server clock. Scheduled stories remain private until explicitly published.
-
-After editing `server/db/schema.ts`, run `npm run db:generate -- --name=describe_change`. Review the generated SQL, run `npm run db:migrate` and commit the migration with its metadata. Keep database clients and queries on the server.
+Drizzle schemas live in `server/db/`. After a schema change, run `npm run db:generate -- --name=describe_change`, review the SQL, run `npm run db:migrate` and commit the migration with its metadata.
 
 ## Verify changes
 
 ```sh
 npm run check
 npm run test:db
-npx --no-install playwright install chromium
+npx --no-install playwright install chromium webkit
 npm run test:studio
 ```
 
-`check` checks formatting and types, runs Vitest and builds the production server. The two integration commands create and drop disposable databases on the configured PostgreSQL server. Use the local Compose user, which has database creation rights. The studio tests run the production build on loopback port 4377 with a separate password and temporary uploads. They include the reader tests. Rebuild after changes. For a database-free reader check, use `npm run test:e2e`.
+`check` runs formatting, type checks, Vitest and a production build. The two integration commands create and drop disposable databases on the configured PostgreSQL server. Use a database role with creation rights. The studio suite runs the production build on loopback port 4377 with a temporary password and uploads. It includes Chromium and mobile WebKit coverage. Rebuild after code changes. For the database-free subset run `npm run test:e2e` without PostgreSQL variables in your shell.
 
-Start with [the roadmap](ROADMAP.md) for planned work. Keep each change reviewable, add relevant tests and update the documentation. Use focused Conventional Commits with a `Changelog` trailer and no Jira prefix. Use your GitHub noreply identity. Keep credentials and uploaded media out of Git.
-
-Use Kencana from npm independently of its source checkout. Register only the controls used after the app mounts. The installed package includes a consumer guide at `node_modules/@kaikid/kencana/docs/usage.md`.
+Start with the [roadmap](ROADMAP.md). Keep each change reviewable and include tests and documentation. Use focused Conventional Commits with a `Changelog` trailer and no Jira prefix. Use your GitHub noreply identity. Keep credentials and uploaded media out of Git. Use Kencana from npm and register only the controls needed after mount. Its guide is at `node_modules/@kaikid/kencana/docs/usage.md`.
 
 ## License and credits
 

@@ -2,7 +2,7 @@
 
 Warkah is a Malaysian publication where readers can follow the news in English or Bahasa Melayu. Writers draft stories in a private studio. Editors review, schedule and publish them. The first release serves one publication with multiple authors.
 
-The [self-hosted edition](docs/self-hosting.md) is MIT licensed. M1 is complete. The current installation has a single owner with a writing studio. The roles below are the target for multi-user installations. Public repository visibility and deployment of a hosted instance are separate owner decisions.
+The [self-hosted edition](docs/self-hosting.md) is MIT licensed. [Version 1.0.0](docs/releases/v1.0.0.md) is distributed as a private GitHub release with a Docker Compose source package and a checksum. The installation target is a single host with persistent PostgreSQL and media storage. Repository visibility and public hosting remain separate owner decisions.
 
 ## Design direction
 
@@ -34,9 +34,9 @@ Readers inherit guest access. Staff can use reader features. Enforce roles and o
 | Verification | Vitest, Playwright and GitHub Actions. Check a production build and exercise real persistence.                   |
 | Operations   | Self-host with Docker Compose, persistent data and local backups. Choose public hosting separately.              |
 
-## Milestones
+## Version 1.0.0 milestones
 
-Work in order. Keep each change reviewable and commit it with the tests and documentation needed to reproduce it. Mark a milestone complete only after the listed checks pass.
+The [release checklist](docs/releasing.md) explains how to repeat the verification. The [reading guide](docs/reading.md#production-budgets) records the measured resources and accessibility coverage. The browser matrix uses desktop Chromium with responsive checks and mobile WebKit with iPhone touch emulation. Storage tests use a local volume and a local S3-compatible service.
 
 ### M1 · Repository, architecture, database and branding
 
@@ -49,57 +49,63 @@ Work in order. Keep each change reviewable and commit it with the tests and docu
 ### M2 · Public homepage and reading experience
 
 - [x] List published stories by reading language and render direct links in the initial HTML with a byline, date, formatted text and captioned images.
-- [ ] Extend the responsive front page with featured photography, breaking news, trending stories, categories and tags.
-- [ ] Add author profiles, photo credits, reading time, progress, related articles, sharing and adjustable reading preferences to article pages.
-- [ ] Exercise both languages, both modes, direct links, empty sections and unavailable stories together. Check that private articles stay out of lists and related links.
+- [x] Extend the responsive front page with featured photography, breaking news, trending stories, categories and tags.
+- [x] Add author profiles, photo credits, reading time, progress, related articles, sharing and adjustable reading preferences to article pages.
+- [x] Exercise both languages, both modes, direct links, empty sections and unavailable stories together. Check that private articles stay out of lists and related links.
 
 ### M3 · Authentication, profiles and permissions
 
 - [x] Allow one owner to sign in to a self-hosted studio. Keep drafts and their uploaded images private. Support sign-out and expire server sessions after eight hours.
-- [ ] Add registration, sign-in, sign-out, recovery, profile editing and session expiry. Separate public author details from private account information.
-- [ ] Guard studio routes and every server operation. Test all five roles, expired sessions and attempts to edit another writer’s draft by ID.
+- [x] Add registration, sign-in, sign-out, recovery, profile editing and session expiry. Separate public author details from private account information.
+- [x] Guard studio routes and every server operation. Test all five roles, expired sessions and attempts to edit another writer’s draft by ID.
 
 ### M4 · Writing studio and media library
 
 - [x] Support HTML source, visual editing, sanitized previews, draft saves and local JPEG, PNG and WebP uploads with alt text and captions. Detect concurrent edits.
-- [ ] Extend Tiptap with controls for links, lists, tables, code blocks, embeds and cover images.
-- [ ] Add autosave, revision history, restoration and conflict resolution. Support search metadata and expose article statistics as readership data becomes available.
-- [ ] Add credits and image reuse from the media library. Test uploads with local and S3-compatible storage.
-- [ ] Recover a draft after refresh and a failed save. Preview the stored document with the same renderer used on the public site.
+- [x] Extend Tiptap with controls for links, lists, tables, code blocks, linked media cards and cover images.
+- [x] Add autosave, revision history, restoration and conflict resolution. Support search metadata and expose article statistics as readership data becomes available.
+- [x] Add credits and image reuse from the media library. Test uploads with local and S3-compatible storage.
+- [x] Recover a draft after refresh and a failed save. Preview the stored document with the same renderer used on the public site.
 
 ### M5 · Editorial workflow and scheduling
 
 - [x] Allow the owner to publish, update and withdraw articles. A missing image must not block withdrawal.
-- [ ] Support submission, review, change requests, approval, publishing, unpublishing and scheduled publication. Preserve the current published revision while changes are under review.
-- [ ] Record who made each decision. Show the publication time zone and store unambiguous timestamps.
-- [ ] Exercise the writer-to-editor handoff. Test concurrent approvals, overdue jobs after a restart and repeated execution without duplicate publication.
+- [x] Support submission, review, change requests, approval, publishing, unpublishing and scheduled publication. Preserve the current published revision while changes are under review.
+- [x] Record who made each decision. Show the publication time zone and store unambiguous timestamps.
+- [x] Exercise the writer-to-editor handoff. Test concurrent approvals, overdue jobs after a restart and repeated execution without duplicate publication.
 
 ### M6 · Discovery and reader participation
 
-- [ ] Search titles and article text, filter by category, tag, author or language, and paginate results with shareable URLs.
-- [ ] Add persistent bookmarks, comments, reactions and reporting. Define visible moderation states.
-- [ ] Verify that two accounts have independent bookmarks, repeated reactions do not inflate counts, and unpublished stories and removed comments disappear from public results.
+- [x] Search titles and article text, filter by category, tag, author or language, and paginate results with shareable URLs.
+- [x] Add persistent bookmarks, comments, reactions and reporting. Define visible moderation states.
+- [x] Verify that two accounts have independent bookmarks, repeated reactions do not inflate counts, and unpublished stories and removed comments disappear from public results.
 
 ### M7 · Administration and analytics
 
-- [ ] Manage featured and breaking stories, categories, tags, media, comments, user roles, publication settings and activity history.
-- [ ] Use Kencana charts and accessible tables to show readership trends and per-article statistics. Document how views and trending stories are counted.
-- [ ] Compare chart totals with seeded events, exercise empty periods and verify that staff see only authorized data.
+- [x] Manage featured and breaking stories, categories, tags, media, comments, user roles, publication settings and activity history.
+- [x] Use Kencana charts and accessible tables to show readership trends and per-article statistics. Document how views and trending stories are counted.
+- [x] Compare chart totals with seeded events, exercise empty periods and verify that staff see only authorized data.
 
 ### M8 · SEO, accessibility, performance and security
 
-- [ ] Add canonical URLs, translated alternates, social previews, article metadata, sitemap and RSS. Ensure every feed and preview observes publication visibility.
-- [ ] Test keyboard journeys, zoom, focus, contrast and reduced motion in both languages. Set performance budgets for article pages, images and editor loading.
-- [ ] Review session handling, permissions, sanitization, embeds, uploads, abuse limits and logging. Add regression tests for each identified issue.
+- [x] Add canonical URLs, translated alternates, social previews, article metadata, sitemap and RSS. Ensure every feed and preview observes publication visibility.
+- [x] Test keyboard journeys, 200% equivalent width, focus, contrast and reduced motion in both languages. Set performance budgets for article pages, images and editor loading.
+- [x] Review session handling, permissions, sanitization, embeds, uploads, abuse limits and logging. Add regression tests for each identified issue.
 
 ### M9 · End-to-end testing and deployment
 
-- [ ] Run the complete draft, review, schedule, publish, read and moderate flow against a real test database in CI. Cover supported desktop and mobile browsers.
+- [x] Run the complete draft, review, schedule, publish, read and moderate flow against a real test database in CI. Cover supported desktop and mobile browsers.
 - [x] Package the app and services with Docker Compose. Document configuration, health checks, migrations, storage, backups, restoration and rollback.
 - [x] Start from a clean clone, restore a backup and verify that article content and media survive a redeploy.
 
 ### M10 · Production release 1.0.0
 
-- [ ] Review unresolved issues and confirm the release candidate passes the full test matrix. Write release notes and operator upgrade instructions.
-- [ ] Verify the chosen production environment and run the release checklist before tagging. Public deployment needs a confirmed hosting target.
-- [ ] Smoke-test public reading, sign-in, editing, publication and recovery. Record the deployed version and rollback procedure.
+- [x] Review unresolved issues and confirm the release candidate passes the full test matrix. Write release notes and operator upgrade instructions.
+- [x] Verify the local Compose installation and private release artifacts against the release checklist before tagging.
+- [x] Smoke-test public reading, sign-in, editing, publication and recovery. Expose the deployed version at `/api/health` and document the [rollback procedure](docs/self-hosting.md#roll-back-or-reset).
+
+## After 1.0
+
+- Evaluate email verification and optional mail-based recovery for operators with a mail service.
+- Revisit search indexing, shared rate limits and media pagination for larger installations.
+- Extend browser and accessibility coverage to more devices and assistive technologies.
