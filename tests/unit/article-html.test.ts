@@ -1,8 +1,25 @@
 import { expect, it } from 'vitest'
-import { articleImageUrls, sanitizeArticleHtml } from '../../server/lib/article-html'
+import {
+  articleImageUrls,
+  hasArticleContent,
+  sanitizeArticleHtml,
+} from '../../server/lib/article-html'
 
 const photo = '/api/images/edcd045d-cba1-46d9-bc3e-668bb5e93df2'
 const other = '/api/images/edcd045d-cba1-46d9-bc3e-668bb5e93df3'
+
+it('requires visible text or a retained image to publish', () => {
+  for (const html of [
+    '<p><br></p>',
+    '<p>&nbsp;&#8203; &#8205;</p>',
+    '<img src="data:missing">',
+    '<a href="https://example.org" title="Empty link"></a>',
+  ])
+    expect(hasArticleContent(sanitizeArticleHtml(html))).toBe(false)
+  for (const html of ['<p>ورقة</p>', '<p>&lt;hello&gt;</p>', '<img src="' + photo + '">']) {
+    expect(hasArticleContent(sanitizeArticleHtml(html))).toBe(true)
+  }
+})
 
 it('preserves editorial markup, safe links and image descriptions across repeated saves', () => {
   const body = `<h2>Pasar pagi</h2><blockquote><p><em>Sudah</em> buka.</p></blockquote>

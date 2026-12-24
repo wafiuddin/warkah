@@ -54,6 +54,12 @@ export function sanitizeArticleHtml(input: string): string {
   return cleanArticle(input)
 }
 
+export function hasArticleContent(sanitizedHtml: string): boolean {
+  // Empty editor paragraphs and formatting are invisible. A photo can stand alone.
+  const content = sanitizeHtml(sanitizedHtml, { allowedTags: ['img'], allowedAttributes: {} })
+  return /[^\s\p{Cf}]/u.test(content)
+}
+
 export function articleImageUrls(sanitizedHtml: string): string[] {
   const uploads = new Set<string>()
   cleanArticle(sanitizedHtml, uploads)

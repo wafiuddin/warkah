@@ -100,6 +100,12 @@ function format(tag: string) {
   if (tag === 'table') chain?.insertTable({ rows: 3, cols: 2, withHeaderRow: true }).run()
 }
 
+function selectedText() {
+  if (!editor.value) return ''
+  const { doc, selection } = editor.value.state
+  return doc.textBetween(selection.from, selection.to, ' ')
+}
+
 function insertLink(href: string, text: string, media: boolean) {
   const link = { type: 'text', text, marks: [{ type: 'link', attrs: { href } }] }
   const card = { type: 'blockquote', content: [{ type: 'paragraph', content: [link] }] }
@@ -117,7 +123,7 @@ function insertImage(src: string, alt: string, description: string) {
   editor.value?.chain().focus().insertContent(content).run()
 }
 
-defineExpose({ active, format, insertImage, insertLink })
+defineExpose({ active, format, insertImage, insertLink, selectedText })
 </script>
 
 <template>

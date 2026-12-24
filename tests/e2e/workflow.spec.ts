@@ -220,3 +220,37 @@ test('overdue publication is recovered once across concurrent server restarts', 
     await admin.end()
   }
 })
+
+test('blank formatting can be saved privately but cannot be submitted or published', async ({
+  request,
+}) => {
+  await owner(request)
+  const blank = {
+    title: 'Missing body',
+    slug: 'blank-' + randomUUID(),
+    locale: 'en',
+    html: '<p><br></p><p>&nbsp; &#8203;</p>',
+    status: 'draft',
+  }
+  const draft = await send(request, 'articles', blank)
+  const { id, version } = draft
+  for (const status of ['submitted', 'published']) {
+    const attempt = await request.post('/api/studio/articles', {
+      data: { ...blank, id, version, status },
+    })
+    expect(attempt.status()).toBe(400)
+  }
+  const attempt = await request.post('/api/studio/decisions', {
+    data: { id, version, action: 'submit' },
+  })
+  expect(attempt.status()).toBe(400)
+  expect((await request.get('/api/articles/' + blank.slug)).status()).toBe(404)
+  const withImage = await send(request, 'articles', {
+    ...blank,
+    id,
+    version,
+    html: '<figure><img src="https://example.test/market.webp" alt="A market"></figure>',
+    status: 'submitted',
+  })
+  expect(withImage.state).toBe('submitted')
+})

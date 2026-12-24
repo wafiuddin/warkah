@@ -52,6 +52,7 @@ const scheduledAt = ref('')
 const feedback = ref('')
 const conflict = ref(false)
 const recoverable = ref<Article>()
+let editingBackup = false
 const writer = computed(() => viewer.value?.role === 'writer')
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
 const localTime = (value: string) =>
@@ -120,6 +121,7 @@ function suggestSlug() {
 
 function setArticle(item: Article) {
   editSession.value++
+  editingBackup = false
   original.value = item
   article.value = { ...item, metadata: { ...item.metadata } }
   feedback.value = ''
@@ -134,8 +136,10 @@ function setArticle(item: Article) {
 
 async function edit(item: Article) {
   await pending
-  if (!canLeave()) return
-  setArticle(item)
+  // The pending autosave may have replaced the row that was clicked.
+  const current = item.id ? articles.value.find((saved) => saved.id === item.id) : item
+  if (!current || !canLeave()) return
+  setArticle(current)
   title.value?.focus()
 }
 
@@ -155,6 +159,8 @@ async function request(action: () => Promise<void>, saving = false) {
   if (busy.value) return
   busy.value = true
   await pending
+  // A queued autosave must not clear a failed submission's validation message.
+  if (saving) clearTimeout(timer)
   error.value = ''
   notice.value = ''
   try {
@@ -191,9 +197,14 @@ async function load() {
   }
   articles.value = saved
   viewer.value = account
+  const current = saved.find((item) => item.id === article.value.id)
+  if (current && current.version !== original.value.version) {
+    if (dirty.value) showConflict()
+    else setArticle(current)
+  }
   try {
     const stored = sessionStorage.getItem(backupKey())
-    if (stored) {
+    if (stored && !editingBackup) {
       const draft = JSON.parse(stored) as Article
       if (!draft.id || saved.some((item) => item.id === draft.id)) recoverable.value = draft
     }
@@ -278,11 +289,14 @@ function backupKey() {
 function backup() {
   try {
     sessionStorage.setItem(backupKey(), JSON.stringify(article.value))
+    editingBackup = true
+    recoverable.value = undefined
   } catch {
     /* Keep the editor open when storage is unavailable. */
   }
 }
 function clearBackup() {
+  editingBackup = false
   recoverable.value = undefined
   try {
     sessionStorage.removeItem(backupKey())
@@ -290,8 +304,15 @@ function clearBackup() {
     /* Private browsing can disable storage. */
   }
 }
-function recover() {
-  if (!recoverable.value || !canLeave()) return
+function showConflict() {
+  conflict.value = true
+  error.value = ms.value
+    ? 'Versi lebih baharu tersedia. Simpan perubahan sebagai draf baharu.'
+    : 'A newer revision is available. Keep your changes in a new draft.'
+}
+async function recover() {
+  await pending
+  if (!recoverable.value || busy.value || !canLeave()) return
   const saved = articles.value.find((item) => item.id === recoverable.value?.id)
   const draft = recoverable.value
   setArticle(saved ?? emptyArticle())
@@ -306,17 +327,15 @@ function recover() {
     html: draft.html,
     metadata: { ...draft.metadata },
   }
-  conflict.value = !!saved && saved.version !== draft.version
-  if (conflict.value) {
-    error.value = ms.value
-      ? 'Versi lebih baharu tersedia. Simpan perubahan sebagai draf baharu.'
-      : 'A newer revision is available. Keep your changes in a new draft.'
-  }
+  if (saved && saved.version !== draft.version) showConflict()
+  editingBackup = true
   recoverable.value = undefined
 }
 function forkDraft() {
   const { title, locale, html, metadata, slug } = article.value
+  const keepBackup = editingBackup
   setArticle(emptyArticle())
+  editingBackup = keepBackup
   Object.assign(article.value, {
     title,
     locale,
@@ -335,8 +354,8 @@ function save(status: 'draft' | 'published' | 'submitted') {
       body: { ...article.value, status },
     })
     updateList(saved)
+    if (editingBackup) clearBackup()
     setArticle(saved)
-    clearBackup()
     notice.value =
       status === 'draft'
         ? ms.value
@@ -388,17 +407,13 @@ function toggleHistory() {
 let timer: ReturnType<typeof setTimeout>
 let pending: Promise<void> | undefined
 async function autosave() {
-  if (
-    !dirty.value ||
-    busy.value ||
-    pending ||
-    conflict.value ||
-    locked.value ||
-    access.value !== 'ready' ||
-    !metadata.value?.checkValidity() ||
-    !article.value.html.trim()
-  )
+  if (!dirty.value || conflict.value || locked.value || access.value !== 'ready') return
+  if (busy.value || pending) {
+    timer = setTimeout(autosave, 3500)
     return
+  }
+  if (!metadata.value?.checkValidity() || !article.value.html.trim()) return
+  const session = editSession.value
   const draft = {
     ...article.value,
     metadata: { ...article.value.metadata },
@@ -407,6 +422,7 @@ async function autosave() {
   }
   pending = $fetch<Article>('/api/studio/articles', { method: 'POST', body: draft })
     .then((saved) => {
+      if (editSession.value !== session) return
       updateList(saved)
       // Only reconcile the version and workflow fields. Typing and selection can continue.
       original.value = {
@@ -422,11 +438,12 @@ async function autosave() {
         status: saved.status,
         note: saved.note,
       })
-      clearBackup()
+      if (editingBackup) clearBackup()
       notice.value = ms.value ? 'Draf disimpan secara automatik.' : 'Draft autosaved.'
       error.value = ''
     })
     .catch((cause) => {
+      if (editSession.value !== session) return
       backup()
       if (cause.status === 401) lock()
       else {
@@ -538,7 +555,12 @@ onBeforeUnmount(() => {
             {{ ms ? 'Muat semula senarai' : 'Refresh list' }}
           </button>
         </div>
-        <button v-if="recoverable" class="kc-button kc-button--secondary" @click="recover">
+        <button
+          v-if="recoverable"
+          class="kc-button kc-button--secondary"
+          :disabled="busy"
+          @click="recover"
+        >
           {{ ms ? 'Pulihkan perubahan' : 'Recover unsaved changes' }}
         </button>
         <div class="row">
@@ -667,7 +689,7 @@ onBeforeUnmount(() => {
                   maxlength="120"
                 />
               </label>
-              <StudioMediaLibrary :ms="ms" @choose="setCover" />
+              <StudioMediaLibrary :key="editSession" :ms="ms" @choose="setCover" />
               <template v-if="article.metadata.cover">
                 <img
                   :src="article.metadata.cover"

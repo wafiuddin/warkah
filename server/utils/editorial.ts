@@ -4,7 +4,7 @@ import { articleRevisions, type ArticleCopy } from '../db/editorial'
 import { articles } from '../db/schema'
 import { activity } from '../db/community'
 import { editorialDefaults } from '../db/articles'
-import { articleImageUrls, sanitizeArticleHtml } from '../lib/article-html'
+import { articleImageUrls, hasArticleContent, sanitizeArticleHtml } from '../lib/article-html'
 
 type Viewer = Awaited<ReturnType<typeof requireStudio>>
 type Article = typeof articles.$inferSelect
@@ -208,7 +208,7 @@ async function change(tx: NodePgDatabase, viewer: Viewer, input: Input, action: 
     if (target !== 'draft' && target !== 'submitted' && target !== 'published')
       invalid('Invalid article state')
     const copy = await validateCopy(tx, input, viewer)
-    if (target !== 'draft' && !copy.body.html.trim()) invalid('Write the article first')
+    if (target !== 'draft' && !hasArticleContent(copy.body.html)) invalid('Write the article first')
     if (target === 'published' && state === 'submitted')
       invalid('Approve the submitted revision first')
     const verb =
@@ -250,7 +250,7 @@ async function change(tx: NodePgDatabase, viewer: Viewer, input: Input, action: 
     if (!note) invalid('Explain the requested changes')
     return advance(tx, row, copy, 'changes', action, viewer, note)
   }
-  if (!copy.body.html.trim()) invalid('Write the article first')
+  if (!hasArticleContent(copy.body.html)) invalid('Write the article first')
   if (action === 'submit' && (state === 'draft' || state === 'changes')) {
     return advance(tx, row, copy, 'submitted', action, viewer, note)
   }

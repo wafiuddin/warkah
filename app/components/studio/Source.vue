@@ -12,6 +12,7 @@ const modeError = ref('')
 const imageDialog = ref<HTMLDialogElement>()
 const imageForm = ref<HTMLFormElement>()
 const libraryUrl = ref('')
+const newUpload = ref(false)
 const altText = ref('')
 const credit = ref('')
 const linkDialog = ref<HTMLDialogElement>()
@@ -111,6 +112,7 @@ function escapeText(value: string) {
 function resetImageForm() {
   imageForm.value?.reset()
   libraryUrl.value = ''
+  newUpload.value = false
   altText.value = ''
   credit.value = ''
   error.value = ''
@@ -118,6 +120,7 @@ function resetImageForm() {
 
 function chooseMedia(item: { url: string; alt: string; credit: string }) {
   libraryUrl.value = item.url
+  newUpload.value = false
   altText.value = item.alt
   credit.value = item.credit
 }
@@ -127,7 +130,7 @@ function showLink(media: boolean) {
   href.value = ''
   linkLabel.value = source.value
     ? html.value.slice(source.value.selectionStart, source.value.selectionEnd)
-    : ''
+    : (editor.value?.selectedText() ?? '')
   linkDialog.value?.showModal()
 }
 
@@ -172,6 +175,15 @@ async function addImage() {
         body: file,
       })
       url = uploaded.url
+      // Reuse the uploaded file if saving library details fails and the author retries.
+      libraryUrl.value = url
+      newUpload.value = true
+    }
+    if (newUpload.value) {
+      await $fetch('/api/studio/media', {
+        method: 'POST',
+        body: { id: url.split('/').pop(), alt, credit: credit.value.trim() },
+      })
     }
     imageDialog.value?.close()
     if (visual.value) {
@@ -346,7 +358,12 @@ async function addImage() {
       <form ref="imageForm" @submit.prevent="addImage">
         <div v-if="libraryUrl" class="formats">
           <img :src="libraryUrl" width="84" :alt="altText" />
-          <button class="kc-button kc-button--ghost" type="button" @click="resetImageForm">
+          <button
+            class="kc-button kc-button--ghost"
+            type="button"
+            :disabled="uploading"
+            @click="resetImageForm"
+          >
             {{ ms ? 'Muat naik fail lain' : 'Upload another file' }}
           </button>
         </div>
@@ -365,15 +382,22 @@ async function addImage() {
         </label>
         <label class="kc-field">
           <span class="kc-field__label">{{ ms ? 'Teks alternatif' : 'Alt text' }}</span>
-          <input v-model="altText" name="alt" class="kc-control" required />
+          <input
+            v-model="altText"
+            name="alt"
+            class="kc-control"
+            maxlength="300"
+            :disabled="uploading"
+            required
+          />
         </label>
         <label class="kc-field">
           <span class="kc-field__label">{{ ms ? 'Kredit imej' : 'Image credit' }}</span>
-          <input v-model="credit" class="kc-control" />
+          <input v-model="credit" class="kc-control" maxlength="180" :disabled="uploading" />
         </label>
         <label class="kc-field">
           <span class="kc-field__label">{{ ms ? 'Kapsyen (pilihan)' : 'Caption (optional)' }}</span>
-          <input name="caption" class="kc-control" />
+          <input name="caption" class="kc-control" :disabled="uploading" />
         </label>
         <span v-if="error" role="alert" class="kc-field__error">{{ error }}</span>
         <div class="formats">
