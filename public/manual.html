@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Warkah · User manual</title>
+    <meta
+      name="description"
+      content="Read, write, edit and manage stories in Warkah. Includes an illustrated walkthrough of your first publication."
+    />
+    <link rel="icon" href="favicon.svg" />
+    <link rel="stylesheet" href="manual/guide.css" />
+  </head>
+  <body>
+    <nav aria-label="Manual" class="bar">
+      <a href="#contents">↑ Contents</a>
+      <a href="manual/warkah-user-manual.pdf" download>Download PDF ↓</a>
+    </nav>
+    <main>
+      <section class="cover" id="contents">
+        <div class="folio">Warkah 1.0 <span>English edition</span></div>
+        <div class="intro">
+          <div>
+            <h1>Warkah <bdi lang="ms-Arab" dir="rtl">ورقة</bdi><small>User manual</small></h1>
+            <p>
+              From finding a story to publishing your first edition in English or Bahasa Melayu.
+            </p>
+          </div>
+          <img src="river.svg" alt="" />
+        </div>
+        <h2>Where would you like to start?</h2>
+        <nav aria-label="Contents" class="contents">
+          <a href="#read"><span>01</span>Read and find stories</a>
+          <a href="#account"><span>02</span>Create or recover an account</a>
+          <a href="#write"><span>03</span>Write your first article</a>
+          <a href="#images"><span>04</span>Add images and a cover</a>
+          <a href="#review"><span>05</span>Review, schedule and publish</a>
+          <a href="#recover"><span>06</span>Recover work and restore revisions</a>
+          <a href="#placement"><span>07</span>Arrange the front page</a>
+          <a href="#manage"><span>08</span>Manage people and discussion</a>
+          <a href="#help"><span>09</span>Fix common problems</a>
+        </nav>
+        <aside>
+          <strong>First time running a site?</strong> Open <code>/studio</code> on your installation
+          and enter the owner password from <code>WARKAH_STUDIO_PASSWORD</code> in your private
+          <code>.env</code> file. Start with <a href="#write">chapter 3</a>. Give each contributor a
+          separate account.
+        </aside>
+        <p class="small">
+          Use the paths in this guide after your site's address. For example, the default local
+          studio is <code>http://127.0.0.1:3000/studio</code>. If someone else hosts your
+          publication, use their address.
+        </p>
+      </section>
+
+      <section id="read">
+        <div class="folio">01 · Everyone <a href="#contents">Contents ↑</a></div>
+        <h2>Read and find stories</h2>
+        <p class="lead">Start at the front page. Reading and search work without an account.</p>
+        <h3>Find your edition</h3>
+        <p>
+          Choose <strong>English</strong> or <strong lang="ms">Bahasa Melayu</strong> on the front
+          page. This selects an edition. To switch between translations of a specific story, look
+          above its headline for <strong>Read in English</strong> or
+          <strong lang="ms">Baca dalam Bahasa Melayu</strong>.
+        </p>
+        <p>
+          Open <strong>Search</strong> (<span lang="ms">Cari</span>). Type a phrase, choose filters
+          and press <strong>Search</strong>. Results match all selected filters. Set Language to
+          <strong>All</strong> to search both editions. You can bookmark the results page or share
+          its address.
+        </p>
+        <figure>
+          <img
+            src="manual/search.png"
+            alt="Search form with ferry as the query, English selected, and Category, Tag and Author set to All."
+          />
+          <figcaption>
+            Search checks the title and body. Choose the byline on an article to see other work by
+            its author.
+          </figcaption>
+        </figure>
+        <h3>Make reading comfortable</h3>
+        <p>
+          Use the moon or sun in the header to switch between light and dark themes. Inside an
+          article, use <strong>A−</strong> and <strong>A+</strong> to change the text size. Choose
+          <strong>Copy link</strong> to share. If the browser blocks copying, copy the selected
+          address manually.
+        </p>
+        <div class="pair">
+          <div>
+            <h3>Join the discussion</h3>
+            <p>
+              After <a href="#account">signing in</a>, scroll to <strong>Reader discussion</strong>.
+              Select <strong>Save article</strong> to add it to <strong>Saved</strong> in the top
+              menu. Select <strong>Saved</strong> on the article to remove it.
+            </p>
+            <p>
+              Press <strong>Like</strong> once to react, or again to undo.
+              <strong>Post comment</strong> shares your name and up to 1,500 characters immediately.
+              Use <strong>Report</strong> on another person's comment to hide it pending review.
+            </p>
+          </div>
+          <figure>
+            <img
+              src="manual/discussion.png"
+              alt="The reader discussion below an article with Save article, Like and a comment box."
+            />
+            <figcaption>The controls appear below a published story.</figcaption>
+          </figure>
+        </div>
+        <p class="small">
+          Prefer a feed reader? Use the footer's <strong>RSS</strong> link for both editions or add
+          <code>/rss.xml?locale=ms</code> or <code>/rss.xml?locale=en</code> to the site address.
+        </p>
+      </section>
+
+      <section id="account">
+        <div class="folio">02 · Members <a href="#contents">Contents ↑</a></div>
+        <h2>Create or recover an account</h2>
+        <p class="lead">
+          Choose <strong>Account</strong> (<span lang="ms">Akaun</span>) in the top menu. Every
+          Warkah installation has its own accounts.
+        </p>
+        <div class="pair">
+          <div>
+            <h3>Join a publication</h3>
+            <ol>
+              <li>
+                Choose <strong>Create account</strong>. If registration is closed, contact the site
+                administrator.
+              </li>
+              <li>
+                Enter a public display name, your email and a password of 12–256 characters. Select
+                <strong>Create account</strong>.
+              </li>
+              <li>
+                Store the recovery code in a password manager. Choose
+                <strong>I saved my code</strong> once you have a copy.
+              </li>
+            </ol>
+          </div>
+          <figure>
+            <img
+              src="manual/join.png"
+              alt="Registration form for a display name, email and password."
+            />
+            <figcaption>Choose a name you are comfortable showing beside comments.</figcaption>
+          </figure>
+        </div>
+        <h3>Set up your profile</h3>
+        <p>
+          Open <strong>Account</strong>, edit your name and choose <strong>Save profile</strong>.
+          Authors can add a biography of up to 500 characters. Keep private details out of it. New
+          members are readers. An administrator can grant writing or editing access. Sign in again
+          after a role change.
+        </p>
+        <h3>If you forget your password</h3>
+        <ol>
+          <li>
+            At the sign-in screen choose <strong>Recover account</strong>. Enter your email,
+            single-use recovery code and a new password.
+          </li>
+          <li>
+            Confirm with <strong>Recover account</strong>. Older sessions end. Store the new code
+            immediately. The previous code no longer works.
+          </li>
+        </ol>
+        <aside>
+          <strong>Lost the code but know your password?</strong> Sign in, expand
+          <strong>Replace recovery code</strong>, enter your current password and select
+          <strong>Generate new code</strong>. Store the replacement. Warkah does not send reset
+          emails.
+        </aside>
+        <p class="small">
+          If both credentials are lost, contact your site administrator. A new account does not
+          inherit the old account's saved stories, drafts or role. The installation owner uses a
+          separate studio password.
+        </p>
+      </section>
+
+      <section id="write">
+        <div class="folio">03 · Writers and editors <a href="#contents">Contents ↑</a></div>
+        <h2>Write your first article</h2>
+        <p class="lead">
+          Follow this example to make a private draft called <em>The first ferry</em>.
+        </p>
+        <ol>
+          <li>
+            Sign in at <strong>Account</strong>, then open <strong>Writing studio</strong> (<span
+              lang="ms"
+              >Studio penulisan</span
+            >).
+          </li>
+          <li>
+            Choose <strong>New article</strong>. Enter the title and language. The
+            <strong>Slug</strong> ends the address, as in <code>/articles/the-first-ferry</code>.
+            Use a unique slug with lowercase letters, digits and single hyphens.
+          </li>
+          <li>
+            Choose <strong>HTML source</strong> (<span lang="ms">Kod HTML</span>). Paste this
+            example into the HTML box.
+          </li>
+        </ol>
+        <pre><code>&lt;p&gt;The first boat leaves at &lt;strong&gt;six&lt;/strong&gt;.&lt;/p&gt;
+&lt;h2&gt;At the jetty&lt;/h2&gt;
+&lt;p&gt;Look for the red roof by the river.&lt;/p&gt;</code></pre>
+        <figure>
+          <img
+            src="manual/editor.png"
+            alt="The visual editor renders six in bold and At the jetty as a heading. Buttons include HTML source, Visual editor, Link, Media card and Insert image."
+          />
+          <figcaption>Switch to Visual editor to see the same example with formatting.</figcaption>
+        </figure>
+
+        <p>
+          In <strong>Visual editor</strong>, select words and choose <strong>Bold</strong>,
+          <strong>Italic</strong> or <strong>Link</strong>. For a link, enter an HTTPS address,
+          check the text and choose <strong>Insert link</strong>. Use <strong>Table</strong> for
+          rows and columns or <strong>Media card</strong> for a link to external media.
+        </p>
+        <p>
+          Visual edits can rewrite markup. Stay in HTML mode for unsupported formatting. Check the
+          result in <strong>Preview</strong>. Warkah removes scripts, inline styles, event handlers
+          and embedded frames.
+        </p>
+        <aside>
+          <strong>Save your draft.</strong> Choose <strong>Edit HTML</strong> to leave the preview,
+          then <strong>Save draft</strong>. Wait for <strong>Draft saved.</strong> The story stays
+          private. You can now <a href="#images">add a photograph</a> or
+          <a href="#review">submit the story</a>.
+        </aside>
+      </section>
+
+      <section id="images">
+        <div class="folio">04 · Writers and editors <a href="#contents">Contents ↑</a></div>
+        <h2>Add images and a cover</h2>
+        <p class="lead">
+          Use a body image where the story needs it. A cover appears above the article and can
+          illustrate a front-page lead.
+        </p>
+        <div class="pair image-pair">
+          <div>
+            <h3>Insert a photograph</h3>
+            <ol>
+              <li>
+                Place the cursor between paragraphs. In either editing mode, select
+                <strong>Insert image</strong> (<span lang="ms">Sisip imej</span>).
+              </li>
+              <li>
+                Choose a JPEG, PNG or WebP file up to 5 MiB and 25 megapixels. Warkah stores a WebP
+                copy.
+              </li>
+              <li>
+                Use <strong>Alt text</strong> to describe what matters in the picture. In
+                <strong>Image credit</strong>, name the photographer. Use the caption for context,
+                such as the location or date.
+              </li>
+              <li>
+                Choose <strong>Add to article</strong>. Check the image and credit in
+                <strong>Preview</strong>, then save the draft.
+              </li>
+            </ol>
+            <p>
+              To use an existing upload, expand <strong>Reuse an image</strong>, open
+              <strong>Image library</strong>, select the thumbnail and choose
+              <strong>Use image</strong>. Check the details before adding it.
+            </p>
+          </div>
+          <figure>
+            <img
+              src="manual/image.png"
+              alt="Insert image dialog with separate alt text, credit and caption fields."
+            />
+            <figcaption>Example descriptions for an illustration of the ferry crossing.</figcaption>
+          </figure>
+        </div>
+        <h3>Select a cover</h3>
+        <p>
+          Expand <strong>Cover and search details</strong>, then <strong>Image library</strong>.
+          Select a thumbnail, check the description and credit and choose
+          <strong>Use image</strong>. Check <strong>Cover image description</strong> before saving.
+          To keep the photo only as a cover, remove its duplicate from the body.
+        </p>
+        <aside>
+          <strong>What stays private?</strong> Readers can load a local upload while a live article
+          references it. Reusing the same photo in a draft does not make a public photo private. An
+          external HTTPS image is served directly by its original host.
+        </aside>
+        <p class="small">
+          New uploads keep their description and credit in the library. Captions belong to the
+          individual article. Updating library details does not rewrite previously published
+          stories.
+        </p>
+      </section>
+
+      <section id="review">
+        <div class="folio">05 · Editorial team <a href="#contents">Contents ↑</a></div>
+        <h2>Review, schedule and publish</h2>
+        <p class="lead">
+          Writers send a revision for review. Editors and administrators decide when readers see it.
+        </p>
+        <h3>Send a story to the desk</h3>
+        <ol>
+          <li>
+            <strong>Writer.</strong> Preview the story. Check the title, edition, links, images and
+            byline. Select <strong>Submit for review</strong> (<span lang="ms"
+              >Hantar untuk semakan</span
+            >). Look for <strong>In review</strong>. Your copy is locked during review.
+          </li>
+          <li>
+            <strong>Editor.</strong> In the studio, choose <strong>Refresh list</strong>, select the
+            story and preview it. To send it back, enter a <strong>Review note</strong>, then select
+            <strong>Request changes</strong>. The writer can reopen it, revise and submit again.
+          </li>
+          <li>
+            <strong>Editor.</strong> If the saved revision is ready, select
+            <strong>Approve</strong>. The status becomes <strong>Approved</strong>. Publication
+            still needs a separate decision.
+          </li>
+        </ol>
+        <figure>
+          <img
+            src="manual/schedule.png"
+            alt="An approved article offers Publish and Schedule. The publication time field shows the Asia/Kuala_Lumpur time zone."
+          />
+          <figcaption>
+            Check the zone printed beside Publication time. It follows the editor's device.
+          </figcaption>
+        </figure>
+        <h3>Choose when it goes live</h3>
+        <p>
+          <strong>Now.</strong> Choose <strong>Publish</strong> (<span lang="ms">Terbitkan</span>).
+          Editors can also publish a draft directly. After publication, follow
+          <strong>View article</strong> and check the public page in the right edition.
+        </p>
+        <p>
+          <strong>Later.</strong> Set a future <strong>Publication time</strong>, choose
+          <strong>Schedule</strong> and confirm the date in the studio. Keep the existing slug for a
+          scheduled update. Choose <strong>Cancel schedule</strong> to edit again. Submit and
+          approve the new revision before rescheduling.
+        </p>
+        <aside>
+          The server checks schedules about every 30 seconds. If it is offline, approved overdue
+          work resumes when the server starts. Use <strong>Refresh list</strong> to check the new
+          status.
+        </aside>
+      </section>
+
+      <section id="recover">
+        <div class="folio">06 · Editorial team <a href="#contents">Contents ↑</a></div>
+        <h2>Recover work and restore revisions</h2>
+        <p class="lead">
+          A saved revision belongs to the publication. A failed-save recovery copy belongs to your
+          current browser tab.
+        </p>
+        <h3>Before you leave a draft</h3>
+        <p>
+          With a valid title, slug and body, the studio tries to save after about 3.5 seconds of
+          inactivity. Wait for <strong>Draft autosaved.</strong> or choose
+          <strong>Save draft</strong>. If you still see <strong>Unsaved changes</strong>, keep the
+          tab open.
+        </p>
+        <h3>When a save fails</h3>
+        <ol>
+          <li>
+            Copy your text somewhere safe. Correct the reported problem and retry. If your session
+            expired, sign in again in the same tab.
+          </li>
+          <li>
+            If the editor has reloaded, choose <strong>Recover unsaved changes</strong>. Check the
+            title, body and media, then save. This option requires browser storage.
+          </li>
+          <li>
+            If another person saved a newer revision, use <strong>Copy to a new draft</strong>.
+            Check the new slug and save the copy. Open the latest original and reconcile the changes
+            before publishing.
+          </li>
+        </ol>
+        <aside>
+          <strong>One recovery slot per account per tab.</strong> A second failed save can replace
+          it. Closing the tab, signing out of the studio or successfully saving the recovered draft
+          can clear it.
+        </aside>
+        <h3>Return to an earlier version</h3>
+        <figure>
+          <img
+            src="manual/history.png"
+            alt="History lists the latest approval first and offers Restore v2 and Restore v1 for earlier revisions."
+          />
+          <figcaption>
+            Use the version number, name and timestamp to identify the right entry.
+          </figcaption>
+        </figure>
+        <p>
+          Open the story, select <strong>History</strong> (<span lang="ms">Sejarah</span>) and
+          choose <strong>Restore</strong> beside the version you need. Restoring creates a new
+          draft. The current public copy stays online until an editor publishes a replacement.
+        </p>
+      </section>
+
+      <section id="placement">
+        <div class="folio">07 · Editors and administrators <a href="#contents">Contents ↑</a></div>
+        <h2>Arrange the front page</h2>
+        <p class="lead">
+          Open <strong>Admin</strong> from the footer or <strong>Administration</strong> in the
+          studio. Choose <strong>Stories</strong> in the publication desk.
+        </p>
+        <div class="pair">
+          <div>
+            <h3>Place a story</h3>
+            <ol>
+              <li>Choose an article. Check its language beside the title.</li>
+              <li>
+                Select <strong>Featured</strong> for a lead candidate, or
+                <strong>Breaking news</strong> for the urgent list. Both can be active.
+              </li>
+              <li>
+                Choose one category and tick any relevant tags. For example, a Travel story could
+                have both People and Rivers.
+              </li>
+              <li>
+                Choose <strong>Save placement</strong>. Look for
+                <strong>Changes saved.</strong> Check the correct edition on the front page.
+              </li>
+            </ol>
+          </div>
+          <figure>
+            <img
+              src="manual/placement.png"
+              alt="Story placement for The first ferry in the Travel category with Featured, People and Rivers selected."
+            />
+            <figcaption>
+              Placement takes effect immediately on a live story. It cannot publish a draft.
+            </figcaption>
+          </figure>
+        </div>
+        <h3>Decide what leads</h3>
+        <p>
+          The most recently published featured story leads each language edition. Without a featured
+          story, the newest published article leads. Up to three marked stories appear under
+          <strong>Breaking news</strong>. <strong>Trending</strong> uses total views in that
+          edition.
+        </p>
+        <h3>Link two languages</h3>
+        <p>
+          Write each translation as a separate article with its own slug and language. In the
+          studio, open <strong>Cover and search details</strong>. Enter the other story's slug in
+          <strong>Translation URL segment</strong>, for example <code>feri-pertama</code>. Repeat on
+          the second story with <code>the-first-ferry</code>. Publish both versions and check both
+          links.
+        </p>
+        <aside>
+          <strong>Refresh or withdraw.</strong> Use <strong>Update publication</strong> to replace a
+          live story immediately. Choose <strong>Unpublish</strong> and confirm to take it offline.
+          Saved links and discussion disappear from public view. A pending revision remains in
+          history.
+        </aside>
+      </section>
+
+      <section id="manage">
+        <div class="folio">08 · Publication desk <a href="#contents">Contents ↑</a></div>
+        <h2>Manage people and discussion</h2>
+        <p class="lead">
+          Editors handle stories, comments and images. Administrators also manage accounts,
+          sections, settings and activity.
+        </p>
+        <figure>
+          <img
+            src="manual/desk.png"
+            alt="The administrator's navigation includes Overview, Stories, Comments, Images, Sections, Users, Settings and Activity."
+          />
+          <figcaption>
+            The publication desk at <code>/admin</code>. Available tabs depend on your role.
+          </figcaption>
+        </figure>
+        <h3>Set up the publication</h3>
+        <ol>
+          <li>
+            In <strong>Settings</strong>, set the publication name and description. Registration
+            starts open. Clear <strong>Allow new registrations</strong> to stop new sign-ups. Select
+            <strong>Save settings</strong>.
+          </li>
+          <li>
+            In <strong>Sections</strong>, choose category or tag. Enter a name and slug, then choose
+            <strong>Add</strong>. Renaming a label keeps the existing slug so bookmarked links still
+            work.
+          </li>
+          <li>
+            Ask contributors to create their own accounts. Verify identities separately. Warkah uses
+            email addresses for sign-in without an inbox check.
+          </li>
+          <li>
+            In <strong>Users</strong>, find a member by name or email, change their role or select
+            <strong>Disable account</strong>, then choose <strong>Save access</strong>. A change
+            ends that member's sessions. Ask them to sign in again.
+          </li>
+        </ol>
+        <aside>
+          <strong>Which role?</strong> Readers can participate. Writers can draft and submit their
+          own work. Editors can review, publish and moderate across the site. Administrators control
+          the whole publication. You cannot change your own access or the owner's.
+        </aside>
+        <h3>Review comments and credits</h3>
+        <p>
+          <strong>Comments</strong> shows reported comments first. A report hides a comment
+          immediately. Choose <strong>Restore</strong> to show it again or
+          <strong>Remove</strong> to keep it hidden. Removed text is retained for review.
+        </p>
+        <p>
+          In <strong>Images</strong>, open <strong>Image library</strong>, choose a thumbnail and
+          edit its description or credit. Choose <strong>Save details</strong>. To change a
+          published caption, edit and republish that story.
+        </p>
+        <h3>Read the reports</h3>
+        <p>
+          <strong>Overview</strong> shows lifetime views and daily totals for live stories over
+          seven days in Malaysia time. Repeat visits count. These figures do not measure unique
+          readers. <strong>Activity</strong> lists the latest 100 recorded actions.
+        </p>
+      </section>
+
+      <section id="help">
+        <div class="folio">09 · Quick reference <a href="#contents">Contents ↑</a></div>
+        <h2>Fix common problems</h2>
+        <p class="lead">
+          Start with what you see on screen. For unsaved work, keep the tab open and copy your text
+          before reloading.
+        </p>
+        <dl>
+          <dt>There is no Writing studio link in my account.</dt>
+          <dd>
+            Readers need a staff role. Ask an administrator to check <strong>Users</strong>. After a
+            promotion, sign in again with your own email and password at <code>/account</code>.
+          </dd>
+          <dt>The wrong account is on screen.</dt>
+          <dd>
+            Tabs in the same browser can share sign-in details. Use <strong>Reload account</strong>,
+            confirm the name and email, then make changes. Use separate browser profiles for
+            separate members.
+          </dd>
+          <dt>My story says “Write the article first”.</dt>
+          <dd>
+            Enter text or insert a supported image in the body. A heading with no text, blank
+            paragraphs or a cover alone do not count. Check <strong>Preview</strong> before
+            retrying.
+          </dd>
+          <dt>My image will not upload.</dt>
+          <dd>
+            Check the file type, size and pixel count. Resize large photos and export as JPEG, PNG
+            or WebP. Supply alt text. If a library entry already exists, reuse it instead of
+            uploading again.
+          </dd>
+          <dt>I cannot approve, edit or schedule a story.</dt>
+          <dd>
+            Check the status and your role. Select <strong>Refresh list</strong>. Writers need an
+            editor to return work in review. Schedule an approved revision with no unsaved changes.
+            Cancel an existing schedule before editing.
+          </dd>
+          <dt>I published a story but cannot find it.</dt>
+          <dd>
+            Check <strong>View article</strong>, confirm the correct edition and use
+            <strong>Clear search</strong>. A saved filter marked <strong>Unavailable</strong> still
+            narrows the results. Reset it to <strong>All</strong>.
+          </dd>
+          <dt>A story disappeared from Saved.</dt>
+          <dd>
+            Confirm you are signed in to the right account. Withdrawn stories stay hidden until the
+            same article is public again.
+          </dd>
+        </dl>
+        <aside>
+          <strong>Still stuck?</strong> Send the site administrator the page address, the exact
+          message, what you clicked and the time. Keep passwords, recovery codes and private drafts
+          out of the report.
+        </aside>
+      </section>
+    </main>
+  </body>
+</html>

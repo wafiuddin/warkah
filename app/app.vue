@@ -68,6 +68,9 @@ onMounted(() => {
     <footer v-if="!studio">
       <NuxtLink to="/studio">{{ ms ? 'Studio penulisan' : 'Writing studio' }}</NuxtLink>
       <NuxtLink to="/admin">{{ ms ? 'Pentadbiran' : 'Admin' }}</NuxtLink>
+      <a href="/manual.html" hreflang="en">{{
+        ms ? 'Panduan pengguna (Inggeris)' : 'User manual'
+      }}</a>
       <a href="/rss.xml">RSS</a>
       <span aria-hidden="true">W</span>
     </footer>
@@ -194,6 +197,12 @@ a:focus-visible {
   footer {
     gap: 0.5rem;
     flex-wrap: wrap;
+    justify-content: center;
+  }
+  footer::before,
+  footer::after,
+  footer span {
+    display: none;
   }
   .masthead {
     justify-content: center;

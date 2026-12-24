@@ -2,7 +2,7 @@
 
 Warkah is a self-hosted publishing platform for English and Bahasa Melayu. Write HTML or use a visual editor, upload photographs, review revisions with your team and schedule stories. Readers can switch between Suria and Purnama, search both editions, save articles and join discussions.
 
-[What's new in 1.0.0](docs/releases/v1.0.0.md) · [Self-hosting](docs/self-hosting.md) · [Writing guide](docs/editorial.md) · [Administration](docs/administration.md)
+[User manual (PDF)](public/manual/warkah-user-manual.pdf) · [What's new in 1.0.0](docs/releases/v1.0.0.md) · [Self-hosting](docs/self-hosting.md) · [Writing guide](docs/editorial.md) · [Administration](docs/administration.md)
 
 ![Warkah front page with an illustrated lead article, language switcher and the latest stories](docs/front-page.png)
 
@@ -31,6 +31,8 @@ Open [the front page](http://127.0.0.1:3000/). A fresh site displays the editors
 **Upgrading an existing site?** [Back up and follow the upgrade steps](docs/self-hosting.md#upgrade-from-010) first. Keep the same Compose project name to reuse your volumes.
 
 ## Publish your first article
+
+For an illustrated walkthrough, open **User manual** in the site footer or visit [the manual on your local site](http://127.0.0.1:3000/manual.html). The [printable edition](public/manual/warkah-user-manual.pdf) covers reading, accounts, editing, review, administration and troubleshooting. Both editions use English with selected Bahasa Melayu labels.
 
 1. Open [Writing studio](http://127.0.0.1:3000/studio) and enter the generated `WARKAH_STUDIO_PASSWORD` from your local `.env`. Keep this password and file private. Setup preserves an existing file.
 2. Choose **New article**, enter a title, check the suggested slug and select a language.
@@ -75,6 +77,8 @@ npm run test:studio
 ```
 
 `check` runs formatting, type checks, Vitest and a production build. The two integration commands create and drop disposable databases on the configured PostgreSQL server. Use a database role with creation rights. The studio suite runs the production build on loopback port 4377 with a temporary password and uploads. It includes Chromium and mobile WebKit coverage. Rebuild after code changes. For the database-free subset run `npm run test:e2e` without PostgreSQL variables in your shell.
+
+Edit the [manual source](public/manual.html) and [its stylesheet](public/manual/guide.css) together. After installing Playwright Chromium, run `node scripts/build-manual.mjs` to check navigation, screen widths and page margins and regenerate the PDF. Use fictional content for screenshots. Commit the PDF with any changes to the manual.
 
 Start with the [roadmap](ROADMAP.md). Keep each change reviewable and include tests and documentation. Use focused Conventional Commits with a `Changelog` trailer and no Jira prefix. Use your GitHub noreply identity. Keep credentials and uploaded media out of Git. Use Kencana from npm and register only the controls needed after mount. Its guide is at `node_modules/@kaikid/kencana/docs/usage.md`.
 

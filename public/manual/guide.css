@@ -1,0 +1,366 @@
+:root {
+  --ink: #312018;
+  --muted: #695348;
+  --paper: #fffdf7;
+  --line: #d7c8b1;
+  --rust: #9c3a13;
+  --green: #164b43;
+  --serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+  background: #efe9dc;
+  color: var(--ink);
+  font:
+    1rem/1.55 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+}
+a {
+  color: var(--green);
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 0.08em;
+}
+a:hover {
+  color: var(--rust);
+}
+a:focus-visible {
+  outline: 3px solid var(--rust);
+  outline-offset: 4px;
+}
+.bar,
+main {
+  width: min(100%, 55rem);
+  margin: 0 auto;
+}
+.bar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: flex;
+  justify-content: space-between;
+  background: var(--green);
+  padding: 1rem clamp(1rem, 6vw, 4rem);
+  font-size: 0.94rem;
+}
+.bar a {
+  color: white;
+  font-weight: 600;
+}
+section {
+  position: relative;
+  margin-block: 0 1.5rem;
+  padding: clamp(1.25rem, 6vw, 4rem);
+  background: var(--paper);
+  scroll-margin-top: 3.7rem;
+}
+.folio {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5em;
+  padding-bottom: 0.9em;
+  border-bottom: 3px double var(--ink);
+  color: var(--rust);
+  text-transform: uppercase;
+  font-weight: 700;
+  font-size: 0.78em;
+  letter-spacing: 0.1em;
+}
+.intro,
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 2em;
+}
+.intro {
+  margin-top: 2em;
+  grid-template-columns: 1.55fr 1fr;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 1.75em;
+}
+h1,
+h2,
+h3 {
+  font-family: var(--serif);
+  text-wrap: balance;
+}
+h1 {
+  font-size: clamp(3rem, 7vw, 4.5rem);
+  font-weight: normal;
+  line-height: 1;
+  margin: 0 0 0.4em;
+  letter-spacing: -0.045em;
+}
+h1 bdi {
+  font-size: 0.55em;
+  color: var(--rust);
+  letter-spacing: 0;
+}
+h1 small {
+  display: block;
+  color: var(--green);
+  font-size: 0.58em;
+  letter-spacing: -0.02em;
+  margin-top: 0.3em;
+}
+h2 {
+  font-weight: normal;
+  font-size: clamp(2.1rem, 5vw, 3rem);
+  letter-spacing: -0.035em;
+  line-height: 1.07;
+  margin: 0.7em 0 0.34em;
+}
+.cover h2 {
+  font-size: 1.65em;
+  margin: 1.1em 0 0.75em;
+}
+h3 {
+  font-size: 1.38em;
+  line-height: 1.2;
+  margin: 1.15em 0 0.42em;
+  color: var(--green);
+}
+p {
+  margin: 0.45em 0 0.85em;
+}
+.lead,
+.intro p {
+  font: italic 1.31em/1.36 var(--serif);
+  color: var(--muted);
+  margin: 0 0 1em;
+}
+.intro p {
+  margin: 0;
+}
+.contents {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  column-gap: 1.8em;
+  margin: 1em 0 1.7em;
+}
+.contents a {
+  display: flex;
+  align-items: baseline;
+  gap: 0.8em;
+  border-top: 1px solid var(--line);
+  padding: 0.85em 0;
+  color: var(--ink);
+  font-weight: 580;
+  text-decoration: none;
+}
+.contents a:hover {
+  color: var(--rust);
+  text-decoration: underline;
+}
+.contents span {
+  color: var(--rust);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.87em;
+  letter-spacing: 0.1em;
+}
+figcaption,
+.small {
+  font-size: 0.88em;
+  color: var(--muted);
+}
+figcaption {
+  margin: 0.6em 0 0;
+  font-family: var(--serif);
+  font-style: italic;
+  font-size: 1em;
+}
+figure {
+  margin: 1.1em 0;
+}
+.pair {
+  margin: 1.3em 0;
+}
+.pair > * {
+  min-width: 0;
+}
+.pair h3:first-child,
+.pair figure {
+  margin: 0;
+}
+.pair p:last-child {
+  margin-bottom: 0;
+}
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+figure img {
+  background: #faf7ed;
+  padding: 0.65em;
+  border: 1px solid var(--line);
+}
+.image-pair {
+  grid-template-columns: 1.12fr 1fr;
+}
+ol {
+  padding-left: 1.65em;
+  margin-top: 0.6em;
+  margin-bottom: 1em;
+}
+li {
+  margin-bottom: 0.58em;
+  padding-left: 0.38em;
+}
+li::marker {
+  color: var(--rust);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+strong {
+  font-weight: 660;
+}
+aside {
+  border-left: 0.24em solid var(--rust);
+  background: #f4ebd9;
+  padding: 1em 1.22em;
+  margin: 1.35em 0;
+}
+aside strong:first-child {
+  color: #84310e;
+}
+pre,
+code {
+  font:
+    0.91em/1.5 ui-monospace,
+    'Courier New',
+    monospace;
+}
+pre {
+  background: var(--green);
+  color: white;
+  padding: 1em 1.3em;
+  white-space: pre-wrap;
+}
+pre code {
+  font-size: 1em;
+}
+dt {
+  border-top: 1px solid var(--line);
+  padding-top: 0.7em;
+  font-weight: 700;
+  color: var(--green);
+}
+dd {
+  margin: 0.25em 0 0.85em;
+}
+@media screen and (max-width: 42rem) {
+  .intro {
+    grid-template-columns: 1fr;
+    gap: 1em;
+  }
+  .intro img {
+    width: 45%;
+    margin: auto;
+  }
+  .pair,
+  .contents {
+    grid-template-columns: 1fr;
+  }
+  .pair {
+    gap: 1em;
+  }
+  .image-pair figure {
+    max-width: 26rem;
+    margin: auto;
+  }
+  .folio {
+    font-size: 0.72em;
+    letter-spacing: 0.06em;
+  }
+  .bar {
+    font-size: 0.86rem;
+  }
+  pre {
+    font-size: 0.8em;
+    padding: 0.9em;
+  }
+}
+@page {
+  size: A4;
+  margin: 0;
+}
+@media print {
+  :root {
+    background: white;
+    font-size: 10.8pt;
+    line-height: 1.43;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  body {
+    counter-reset: page-index;
+  }
+  main {
+    width: 100%;
+  }
+  .bar {
+    display: none;
+  }
+  section {
+    margin: 0;
+    padding: 14mm 17mm 20mm;
+    height: 296.8mm;
+    break-before: page;
+    counter-increment: page-index;
+  }
+  section:first-child {
+    break-before: auto;
+  }
+  section::after {
+    content: 'Warkah   /   User manual';
+    position: absolute;
+    bottom: 9mm;
+    left: 17mm;
+    right: 17mm;
+    border-top: 1px solid var(--line);
+    padding-top: 0.7em;
+    font: italic 10pt var(--serif);
+    color: var(--muted);
+  }
+  section::before {
+    content: counter(page-index, decimal-leading-zero);
+    position: absolute;
+    bottom: 9mm;
+    right: 17mm;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--green);
+  }
+  h1 {
+    font-size: 52pt;
+  }
+  h2 {
+    font-size: 30pt;
+  }
+  .cover h2 {
+    font-size: 19pt;
+  }
+  a {
+    text-decoration: none;
+  }
+  .lead,
+  .intro p {
+    font-size: 15pt;
+  }
+  .pair {
+    gap: 1.6em;
+  }
+  figure img {
+    padding: 0.5em;
+  }
+  pre {
+    font-size: 10pt;
+  }
+}
