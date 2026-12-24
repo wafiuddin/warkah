@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { eq } from 'drizzle-orm'
 import { sessions, users } from '../../db/accounts'
+import { activity } from '../../db/community'
 import { authors } from '../../db/schema'
 
 export default defineEventHandler(async (event) => {
@@ -13,15 +14,40 @@ export default defineEventHandler(async (event) => {
     (disabled !== undefined && typeof disabled !== 'boolean')
   )
     throw createError({ statusCode: 400, statusMessage: 'Invalid role or account' })
-  const changed = await database().transaction(async (tx) => {
+  return database().transaction(async (tx) => {
+    const fields = {
+      id: users.id,
+      role: users.role,
+      disabled: users.disabled,
+      authorId: users.authorId,
+    }
     const [target] = await tx
-      .select({ name: users.name, email: users.email, authorId: users.authorId })
+      .select({ ...fields, name: users.name, email: users.email })
       .from(users)
       .where(eq(users.id, id))
       .for('update')
     if (!target) throw createError({ statusCode: 404, statusMessage: 'Account not found' })
     if (id === viewer.id || target.email === null) {
       throw createError({ statusCode: 403, statusMessage: 'Protected account' })
+    }
+    const expected = input.expected
+    if (
+      expected !== undefined &&
+      (!expected ||
+        typeof expected !== 'object' ||
+        !('role' in expected) ||
+        expected.role !== target.role ||
+        !('disabled' in expected) ||
+        expected.disabled !== target.disabled)
+    ) {
+      throw createError({
+        statusCode: 409,
+        statusMessage: 'Account access changed',
+        data: { role: target.role, disabled: target.disabled },
+      })
+    }
+    if (target.role === role && (disabled === undefined || disabled === target.disabled)) {
+      return { id, role, disabled: target.disabled, authorId: target.authorId }
     }
     let authorId = target.authorId
     if (!authorId && role !== 'reader') {
@@ -36,19 +62,13 @@ export default defineEventHandler(async (event) => {
       .update(users)
       .set({ role, disabled, authorId })
       .where(eq(users.id, id))
-      .returning({
-        id: users.id,
-        role: users.role,
-        disabled: users.disabled,
-        authorId: users.authorId,
-      })
+      .returning(fields)
     await tx.delete(sessions).where(eq(sessions.userId, id))
+    await tx.insert(activity).values({
+      actorId: viewer.id,
+      action: updated?.disabled ? 'account.disable' : 'account.role.' + role,
+      subject: id,
+    })
     return updated
   })
-  await recordActivity(
-    viewer.id,
-    changed?.disabled ? 'account.disable' : 'account.role.' + role,
-    id,
-  )
-  return changed
 })

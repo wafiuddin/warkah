@@ -3,6 +3,7 @@ import type { Language } from '~/utils/reading'
 
 type Mode = 'login' | 'register' | 'recover'
 type Viewer = {
+  id: string
   email: string | null
   name: string
   role: 'reader' | 'writer' | 'editor' | 'administrator'
@@ -36,6 +37,9 @@ const codeBox = ref<HTMLElement>()
 const busy = ref(false)
 const error = ref('')
 const saved = ref(false)
+watch([name, bio], () => {
+  saved.value = false
+})
 
 function setViewer(user: Viewer | null) {
   viewer.value = user
@@ -59,16 +63,28 @@ async function request(action: () => Promise<void>) {
   try {
     await action()
   } catch (cause) {
-    const status = (cause as { status?: number }).status
-    if (status === 401 && viewer.value) {
+    const { status, data } = cause as { status?: number; data?: { statusMessage?: string } }
+    if (!registration.value) {
+      error.value = ms.value ? 'Akaun tidak dapat dimuatkan.' : 'Could not load your account.'
+    } else if (status === 409 && viewer.value) {
+      setViewer(null)
+      registration.value = undefined
+      error.value = ms.value
+        ? 'Akaun telah bertukar. Muat semula untuk melihat akaun semasa.'
+        : 'The signed-in account changed. Reload to see the current account.'
+    } else if (status === 401 && viewer.value) {
       setViewer(null)
       error.value = ms.value ? 'Sesi tamat. Log masuk semula.' : 'Session expired. Sign in again.'
     } else if (status === 401) {
       error.value = ms.value
         ? 'Semak butiran log masuk atau kod pemulihan.'
         : 'Check your sign-in details or recovery code.'
-    } else if (status === 403 && viewer.value) {
+    } else if (status === 403 && data?.statusMessage === 'Confirm your current password') {
       error.value = ms.value ? 'Semak kata laluan semasa anda.' : 'Check your current password.'
+    } else if (status === 403 && data?.statusMessage === 'Registration closed') {
+      registration.value.open = false
+      choose('login')
+      error.value = ms.value ? 'Akaun anda tidak didaftarkan.' : 'Your account was not created.'
     } else if (status === 409) {
       error.value = ms.value
         ? 'E-mel telah digunakan. Cuba log masuk.'
@@ -88,12 +104,17 @@ async function request(action: () => Promise<void>) {
   }
 }
 
-onMounted(() =>
-  request(async () => {
-    registration.value = await $fetch('/api/account/registration')
-    setViewer(await $fetch('/api/account'))
-  }),
-)
+function loadAccount() {
+  return request(async () => {
+    const [settings, account] = await Promise.all([
+      $fetch('/api/account/registration'),
+      $fetch('/api/account'),
+    ])
+    registration.value = settings
+    setViewer(account)
+  })
+}
+onMounted(loadAccount)
 
 async function showCode(value: string) {
   newCode.value = value
@@ -128,7 +149,7 @@ function replaceCode() {
   return request(async () => {
     const { recoveryCode } = await $fetch<{ recoveryCode: string }>('/api/account/recovery-code', {
       method: 'POST',
-      body: { password: password.value },
+      body: { viewerId: viewer.value?.id, password: password.value },
     })
     await showCode(recoveryCode)
   })
@@ -138,7 +159,7 @@ function save() {
   return request(async () => {
     viewer.value = await $fetch('/api/account/profile', {
       method: 'POST',
-      body: { name: name.value, bio: bio.value },
+      body: { viewerId: viewer.value?.id, name: name.value, bio: bio.value },
     })
     saved.value = true
   })
@@ -156,6 +177,9 @@ function logout() {
   <main class="account">
     <h1>{{ heading }}</h1>
     <p v-if="error" role="alert">{{ error }}</p>
+    <button v-if="!registration && error" @click="loadAccount">
+      {{ ms ? 'Muat semula akaun' : 'Reload account' }}
+    </button>
     <p v-if="!registration && !error" role="status">{{ ms ? 'Memuatkan…' : 'Loading…' }}</p>
     <p v-else-if="registration && !registration.available">
       {{ ms ? 'Akaun tidak tersedia di laman ini.' : 'Accounts are unavailable on this site.' }}
@@ -189,11 +213,17 @@ function logout() {
       <form @submit.prevent="save">
         <label
           >{{ ms ? 'Nama paparan' : 'Display name' }}
-          <input v-model.trim="name" autocomplete="nickname" maxlength="80" required />
+          <input
+            v-model.trim="name"
+            autocomplete="nickname"
+            maxlength="80"
+            :disabled="busy"
+            required
+          />
         </label>
         <label v-if="viewer.authorId"
           >{{ ms ? 'Biografi penulis' : 'Author biography' }}
-          <textarea v-model.trim="bio" rows="4" maxlength="500" />
+          <textarea v-model.trim="bio" rows="4" maxlength="500" :disabled="busy" />
         </label>
         <p>
           {{

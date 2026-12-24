@@ -42,6 +42,8 @@ test('register, edit a profile and recover once, invalidating all earlier sessio
   await page.getByLabel('Display name').fill('Aida Rahim')
   await button('Save profile').click()
   await expect(page.getByRole('status')).toHaveText('Profile saved.')
+  await page.getByLabel('Display name').fill('Unsaved name')
+  await expect(page.getByRole('status')).toHaveCount(0)
   await page.reload()
   await expect(page.getByLabel('Display name')).toHaveValue('Aida Rahim')
   await expect(recovery).toHaveCount(0)
@@ -95,6 +97,89 @@ test('register, edit a profile and recover once, invalidating all earlier sessio
   }
   expect((await request.post('/api/account/profile', { data: { name: 'No' } })).status()).toBe(401)
   expect(await (await page.request.get('/api/account')).json()).toBeNull()
+})
+
+test('an old account tab cannot edit a different member after a sign-in change', async ({
+  page,
+}) => {
+  const first = await page.request.post('/api/account/register', { data: credentials('Alya') })
+  const { viewer } = await first.json()
+  await page.route('**/api/account/registration', (route) => route.fulfill({ status: 503 }))
+  await page.goto('/account')
+  await expect(page.getByRole('alert')).toHaveText('Could not load your account.')
+  await page.unroute('**/api/account/registration')
+  await page.getByRole('button', { name: 'Reload account' }).click()
+  await expect(page.getByLabel('Display name')).toHaveValue('Alya')
+  const next = credentials('Amin')
+  // A sign-in in another tab replaces the shared session cookie.
+  expect((await page.request.post('/api/account/register', { data: next })).status()).toBe(200)
+  const rotate = await page.request.post('/api/account/recovery-code', {
+    data: { viewerId: viewer.id, password: next.password },
+  })
+  expect(rotate.status()).toBe(409)
+  await page.getByLabel('Display name').fill('Alya Musa')
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByRole('alert')).toContainText('The signed-in account changed.')
+  await page.getByRole('button', { name: 'Reload account' }).click()
+  await expect(page.getByLabel('Display name')).toHaveValue(next.name)
+})
+
+test('closing registration while the form is open returns the visitor to sign-in', async ({
+  page,
+  request,
+}) => {
+  const desk = '/api/admin/publication'
+  await request.post('/api/studio/login', {
+    data: { password: process.env.WARKAH_STUDIO_PASSWORD },
+  })
+  const { config } = await (await request.get(desk)).json()
+  const registration = (registrationOpen: boolean) =>
+    request.post(desk, { data: { action: 'settings', ...config, registrationOpen } })
+  const member = credentials('Anna')
+  await page.goto('/account')
+  const create = page.getByRole('button', { name: 'Create account' })
+  await create.click()
+  await page.getByLabel('Display name').fill(member.name)
+  await page.getByLabel('Email').fill(member.email)
+  await page.getByLabel('Password', { exact: true }).fill(member.password)
+  try {
+    expect((await registration(false)).status()).toBe(200)
+    await create.click()
+    await expect(page.getByText('Registration is closed.')).toBeVisible()
+    await expect(create).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue('')
+  } finally {
+    expect((await registration(config.registrationOpen)).status()).toBe(200)
+  }
+})
+
+test('saving stale role changes cannot re-enable a suspended account', async ({
+  page,
+  request,
+}) => {
+  const member = credentials('Farid')
+  const { viewer } = await (await request.post('/api/account/register', { data: member })).json()
+  await page.request.post('/api/studio/login', {
+    data: { password: process.env.WARKAH_STUDIO_PASSWORD },
+  })
+  await page.goto('/admin')
+  await page.getByRole('button', { name: 'Users', exact: true }).click()
+  const row = page.getByRole('form', { name: member.email })
+  const save = row.getByRole('button', { name: 'Save access' })
+  await expect(save).toBeDisabled()
+  const access = (disabled: boolean) =>
+    page.request.post('/api/admin/users', { data: { id: viewer.id, role: 'reader', disabled } })
+  expect((await access(false)).status()).toBe(200)
+  expect(await (await request.get('/api/account')).json()).toMatchObject({ id: viewer.id })
+  await row.getByRole('combobox').selectOption('writer')
+  expect((await access(true)).status()).toBe(200)
+  await save.click()
+  await expect(page.getByRole('alert')).toContainText('Access changed elsewhere.')
+  await expect(row.getByRole('combobox')).toHaveValue('reader')
+  await expect(row.getByRole('checkbox')).toBeChecked()
+  await expect(save).toBeDisabled()
+  expect((await request.post('/api/studio/login', { data: member })).status()).toBe(401)
 })
 
 test('only administrators manage access and writers cannot read or edit each other’s drafts', async ({

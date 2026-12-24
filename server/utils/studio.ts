@@ -125,6 +125,16 @@ export async function requireViewer(event: H3Event) {
   return viewer
 }
 
+export async function accountInput(event: H3Event) {
+  const viewer = await requireViewer(event)
+  const input = await studioInput(event, 4096)
+  // Another tab may have signed in to a different account since this form opened.
+  if (input.viewerId !== undefined && input.viewerId !== viewer.id) {
+    throw createError({ statusCode: 409, statusMessage: 'Account changed' })
+  }
+  return { viewer, input }
+}
+
 function forbidden() {
   return createError({ statusCode: 403, statusMessage: 'Insufficient permissions' })
 }

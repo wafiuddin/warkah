@@ -1,10 +1,10 @@
 import { eq } from 'drizzle-orm'
 import { users } from '../../db/accounts'
 import { authors } from '../../db/schema'
+import { accountInput } from '../../utils/studio'
 
 export default defineEventHandler(async (event) => {
-  const viewer = await requireViewer(event)
-  const input = await studioInput(event, 4096)
+  const { viewer, input } = await accountInput(event)
   const name = accountName(input.name)
   const bio = requiredText(input.bio ?? viewer.bio, 500, true)
   await database().transaction(async (tx) => {

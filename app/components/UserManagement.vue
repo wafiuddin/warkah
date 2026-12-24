@@ -20,10 +20,12 @@ type Account = {
   disabled: boolean
 }
 
-const accounts = ref<Account[]>([])
+type Access = Pick<Account, 'role' | 'disabled'>
+type Row = Account & { expected: Access }
+const accounts = ref<Row[]>([])
 const search = ref('')
 const pending = ref(false)
-const error = ref(false)
+const error = ref('')
 const saved = ref('')
 const matches = computed(() => {
   const query = search.value.trim().toLowerCase()
@@ -32,21 +34,41 @@ const matches = computed(() => {
   )
 })
 
-async function update(user?: Account) {
-  if (pending.value) return
+function changed(user: Row) {
+  return user.role !== user.expected.role || user.disabled !== user.expected.disabled
+}
+
+async function update(user?: Row) {
+  if (pending.value || (user && !changed(user))) return
   pending.value = true
-  error.value = false
+  error.value = ''
   saved.value = ''
   try {
     if (user) {
-      const { id, role, disabled } = user
-      await $fetch('/api/admin/users', { method: 'POST', body: { id, role, disabled } })
+      const { id, role, disabled, expected } = user
+      await $fetch('/api/admin/users', { method: 'POST', body: { id, role, disabled, expected } })
+      user.expected = { role, disabled }
       saved.value = user.name
     } else {
-      accounts.value = await $fetch('/api/admin/users')
+      const members = await $fetch<Account[]>('/api/admin/users')
+      accounts.value = members.map((member) => ({
+        ...member,
+        expected: { role: member.role, disabled: member.disabled },
+      }))
     }
-  } catch {
-    error.value = true
+  } catch (cause) {
+    const { status, data } = cause as { status?: number; data?: { data?: Access } }
+    if (status === 409 && user && data?.data) {
+      user.expected = data.data
+      error.value = ms.value
+        ? 'Akses telah berubah. Semak tetapan terkini sebelum mencuba lagi.'
+        : 'Access changed elsewhere. Review the latest settings before trying again.'
+    } else {
+      error.value = ms.value
+        ? 'Permintaan gagal. Muat semula dan cuba lagi.'
+        : 'Request failed. Reload and try again.'
+    }
+    if (user) Object.assign(user, user.expected)
   } finally {
     pending.value = false
   }
@@ -69,13 +91,7 @@ onMounted(() => update())
       >{{ ms ? 'Cari nama atau e-mel' : 'Find by name or email' }}
       <input v-model="search" type="search" />
     </label>
-    <p v-if="error" role="alert">
-      {{
-        ms
-          ? 'Permintaan gagal. Muat semula dan cuba lagi.'
-          : 'Request failed. Reload and try again.'
-      }}
-    </p>
+    <p v-if="error" role="alert">{{ error }}</p>
     <p v-else-if="saved" role="status">
       {{ ms ? 'Akses dikemas kini untuk' : 'Updated access for' }} {{ saved }}.
     </p>
@@ -86,6 +102,7 @@ onMounted(() => update())
       v-for="user in matches"
       :key="user.id"
       :aria-label="user.email || user.name"
+      @change="saved = ''"
       @submit.prevent="update(user)"
     >
       <div>
@@ -105,7 +122,9 @@ onMounted(() => update())
           ><input v-model="user.disabled" type="checkbox" :disabled="pending" />
           {{ ms ? 'Sekat akaun' : 'Disable account' }}</label
         >
-        <button :disabled="pending">{{ ms ? 'Simpan akses' : 'Save access' }}</button>
+        <button :disabled="pending || !changed(user)">
+          {{ ms ? 'Simpan akses' : 'Save access' }}
+        </button>
       </template>
     </form>
   </section>
@@ -145,6 +164,10 @@ button {
   color: var(--kc-ink);
   font: inherit;
   padding: 0.65rem;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
 }
 button {
   color: var(--kc-paper);

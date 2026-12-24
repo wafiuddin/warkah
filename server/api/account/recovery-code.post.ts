@@ -1,12 +1,14 @@
 import { and, eq } from 'drizzle-orm'
 import { users } from '../../db/accounts'
 import { activity } from '../../db/community'
-import { accountPasswordMatches, newRecoveryCode } from '../../utils/studio'
+import { accountInput, accountPasswordMatches, newRecoveryCode } from '../../utils/studio'
 
 export default defineEventHandler(async (event) => {
-  const { id, owner } = await requireViewer(event)
+  const {
+    viewer: { id, owner },
+    input: { password },
+  } = await accountInput(event)
   if (owner) throw createError({ statusCode: 403, statusMessage: 'Use the installation password' })
-  const { password } = await studioInput(event, 4096)
   const [account] = await database()
     .select({ passwordHash: users.passwordHash, recoveryHash: users.recoveryHash })
     .from(users)

@@ -32,7 +32,7 @@ Edit your display name on `/account`. Names can appear on comments. Authors can 
 | Editor        | Review other writers' work, manage publication decisions and moderate comments. |
 | Administrator | Manage member access and publication settings in addition to editing.           |
 
-In **Users and roles** on `/admin`, find a member by name or email. Select a role or change **Disable account**, then choose **Save access**. Saving ends that member's active sessions. Disabled members cannot sign in or use recovery until re-enabled. An administrator cannot change their own access or the owner's. Reducing a role does not remove an existing byline.
+In **Users** on `/admin`, find a member by name or email. Select a role or change **Disable account**, then choose **Save access**. An access change ends that member's active sessions. **Save access** is disabled until you change a setting. If someone else changed access while the form was open, check the refreshed values before trying again. Disabled members cannot sign in or use recovery until re-enabled. An administrator cannot change their own access or the owner's. Reducing a role does not remove an existing byline.
 
 ## Sessions and request limits
 
