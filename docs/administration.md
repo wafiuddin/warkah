@@ -4,7 +4,7 @@ Open `/admin` after signing in. Editors and administrators can see the overview,
 
 ## Launch a new edition
 
-1. Go to **Settings** to set the name on the masthead and RSS channel, update the description and decide whether to allow registration. Registration starts open. Reload the page to refresh the masthead after a name change.
+1. Go to **Settings** to set the name on the masthead and RSS channel, update the description and decide whether to allow registration. Registration starts open. Choose **Save settings** and check the name in the masthead.
 2. In **Sections**, create a category and any tags. Use short lowercase slugs such as `field-notes`. Renaming changes the display label and preserves the slug so existing search URLs still work.
 3. Have contributors register at `/account`. Verify identities separately before granting a staff role in **Users**. See [Accounts and permissions](accounts.md).
 4. Create or review a story in the [studio](editorial.md). Use **Images** to adjust the library's default description and credit for reuse. Existing article copies keep the text chosen when the image was inserted.

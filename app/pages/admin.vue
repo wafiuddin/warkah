@@ -10,7 +10,15 @@ useHead(() => ({
   title: label('Publication desk', 'Meja penerbitan'),
   meta: [{ name: 'robots', content: 'noindex' }],
 }))
-const { data: desk, error, refresh } = await useFetch('/api/admin/publication', { server: false })
+const {
+  data: desk,
+  error,
+  refresh,
+} = await useFetch('/api/admin/publication', {
+  server: false,
+  // Each tag checkbox needs the latest array from the preceding selection.
+  deep: true,
+})
 const section = ref('overview')
 const message = ref('')
 const busy = ref(false)
@@ -74,6 +82,7 @@ async function save(action: string, values: object) {
   try {
     await $fetch('/api/admin/publication', { method: 'POST', body: { ...values, action } })
     await refresh()
+    if (action === 'settings') await refreshNuxtData('publication-settings')
     message.value = label('Changes saved.', 'Perubahan disimpan.')
     if (values === term) Object.assign(term, { name: '', slug: '' })
   } catch {

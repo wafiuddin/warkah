@@ -8,7 +8,7 @@ const prefs = computed(() => readingPreferences(locale.value, appearance.value))
 const ms = computed(() => prefs.value.language === 'ms')
 const route = useRoute()
 const studio = computed(() => route.path.replace(/\/$/, '') === '/studio')
-const { data: publication } = await useFetch('/api/settings')
+const { data: publication } = await useFetch('/api/settings', { key: 'publication-settings' })
 const dark = computed(() => prefs.value.mode === 'purnama')
 
 useHead(() => ({
