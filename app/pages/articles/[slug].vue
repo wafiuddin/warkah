@@ -17,6 +17,7 @@ const {
   title,
   description,
   canonical,
+  shareUrl,
   socialImage,
   alt,
   author,
@@ -71,13 +72,20 @@ function resize(delta: number) {
 }
 
 const copied = ref(false)
-const fallback = ref(false)
+const fallback = ref('')
+const linkField = ref<HTMLInputElement>()
 async function copyLink() {
+  const link = shareUrl || location.origin + location.pathname
+  copied.value = false
+  fallback.value = ''
   try {
-    await navigator.clipboard.writeText(location.origin + location.pathname)
+    await navigator.clipboard.writeText(link)
     copied.value = true
   } catch {
-    fallback.value = true
+    fallback.value = link
+    await nextTick()
+    linkField.value?.focus()
+    linkField.value?.select()
   }
 }
 
@@ -106,7 +114,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <main v-if="story">
+  <main v-if="story" :lang="language">
     <progress
       :aria-label="ms ? 'Kemajuan bacaan' : 'Reading progress'"
       :value="progress"
@@ -170,8 +178,9 @@ onBeforeUnmount(() => {
         </button>
         <input
           v-if="fallback"
+          ref="linkField"
           readonly
-          :value="canonical"
+          :value="fallback"
           :aria-label="ms ? 'Pautan artikel' : 'Article link'"
           @focus="($event.target as HTMLInputElement).select()"
         />

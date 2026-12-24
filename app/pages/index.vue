@@ -25,10 +25,17 @@ const letter = {
 const text = computed(() => letter[props.language])
 const ms = computed(() => props.language === 'ms')
 const { data: settings } = await useFetch('/api/settings')
-const { data: front, error } = await useFetch('/api/search/front', {
+const {
+  data: front,
+  error,
+  pending,
+} = await useFetch('/api/search/front', {
   query: computed(() => ({ locale: props.language })),
 })
-const lead = computed(() => front.value?.lead)
+// Nuxt keeps the previous response while the next edition is loading.
+const lead = computed(() =>
+  front.value?.lead?.locale === props.language ? front.value.lead : undefined,
+)
 useHead(() => ({
   title: settings.value?.title || 'Warkah',
   meta: [
@@ -49,7 +56,8 @@ useHead(() => ({
     <p v-if="error" role="alert">
       {{ ms ? 'Berita tidak dapat dimuatkan.' : 'Stories could not be loaded.' }}
     </p>
-    <template v-if="front && lead">
+    <p v-else-if="pending" role="status">{{ ms ? 'Memuatkan berita…' : 'Loading stories…' }}</p>
+    <template v-else-if="front && lead">
       <nav class="sections" :aria-label="ms ? 'Kategori' : 'Categories'">
         <NuxtLink
           v-for="topic in front.categories"

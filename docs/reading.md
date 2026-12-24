@@ -6,7 +6,7 @@ The front page follows the reader’s English or Bahasa Melayu preference. Witho
 
 The newest featured article leads the edition. The newest story takes its place when no story is featured. A cover image uses the alt text and credit stored with the published copy. Breaking news shows up to three marked stories. The latest list omits the lead and shows up to seven additional articles. Trending ranks up to five stories with a positive view count, ordered by total views and then by publication date. Equal dates are ordered by slug.
 
-The article byline links to an author’s public profile and recent work. Reading time uses 220 words per minute, rounded up to a minimum of one minute. Dates use the Asia/Kuala_Lumpur time zone. The reading progress bar follows the article and excludes comments and related links. Readers can copy the direct link or select it manually if clipboard access fails. Related stories are the three most recent other articles in the same category and language.
+The article byline links to an author’s public profile and recent work. Reading time uses 220 words per minute, rounded up to a minimum of one minute. Dates use the Asia/Kuala_Lumpur time zone. The reading progress bar follows the article and excludes comments and related links. Use **Copy link** to share the configured site URL, or the current site origin when none is configured. If clipboard access fails, copy the selected URL from the **Article link** field. Related stories are the three most recent other articles in the same category and language.
 
 ## Search
 
@@ -19,7 +19,7 @@ Open [the search page](http://127.0.0.1:3000/search) on a local installation. A 
 | `locale`                    | `en` or `ms`. Leaving this empty includes both languages.                                |
 | `page`                      | Positive page number starting at 1. Results contain up to ten stories, newest first.     |
 
-All selected filters must match. For example, after running the development seed, `/search?q=ferryman&locale=en&tag=river` returns the published story. Search ignores repeated whitespace, strips formatting and matches characters such as `&` as they appear to a reader. It scans the current published copy and does not rank results by relevance. Translation links, related articles, search results, filter choices, author profiles, images, feeds and the sitemap all require a published story whose publication time has arrived.
+All selected filters must match. If a bookmarked filter says **Unavailable**, choose **All** for that filter and search again. For example, after running the development seed, `/search?q=ferryman&locale=en&tag=river` returns the published story. Search ignores repeated whitespace, strips formatting and matches characters such as `&` as they appear to a reader. It scans the current published copy and does not rank results by relevance. Translation links, related articles, search results, filter choices, author profiles, images, feeds and the sitemap all require a published story whose publication time has arrived.
 
 ## Indexing and syndication
 

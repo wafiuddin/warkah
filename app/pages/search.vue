@@ -7,26 +7,33 @@ const route = useRoute()
 const heading = computed(() => (ms.value ? 'Cari artikel' : 'Search stories'))
 const { data: settings } = await useFetch('/api/settings')
 const { data, error } = await useFetch('/api/search', { query: computed(() => route.query) })
-const selectors = computed(
-  () =>
-    [
-      {
-        key: 'category',
-        label: ms.value ? 'Kategori' : 'Category',
-        options: data.value?.categories,
-      },
-      { key: 'tag', label: ms.value ? 'Topik' : 'Tag', options: data.value?.tags },
-      { key: 'author', label: ms.value ? 'Penulis' : 'Author', options: data.value?.authors },
-      {
-        key: 'locale',
-        label: ms.value ? 'Bahasa' : 'Language',
-        options: [
-          { slug: 'en', name: 'English' },
-          { slug: 'ms', name: 'Bahasa Melayu' },
-        ],
-      },
-    ] as const,
-)
+const selectors = computed(() => {
+  const fields = [
+    {
+      key: 'category',
+      label: ms.value ? 'Kategori' : 'Category',
+      options: data.value?.categories,
+    },
+    { key: 'tag', label: ms.value ? 'Topik' : 'Tag', options: data.value?.tags },
+    { key: 'author', label: ms.value ? 'Penulis' : 'Author', options: data.value?.authors },
+    {
+      key: 'locale',
+      label: ms.value ? 'Bahasa' : 'Language',
+      options: [
+        { slug: 'en', name: 'English' },
+        { slug: 'ms', name: 'Bahasa Melayu' },
+      ],
+    },
+  ] as const
+  return fields.map((field) => {
+    const selected = data.value?.filters[field.key]
+    return {
+      ...field,
+      selected,
+      unavailable: selected && !field.options?.some((option) => option.slug === selected),
+    }
+  })
+})
 const destination = (page: number) => ({
   path: '/search',
   query: { ...data.value?.filters, page: String(page) },
@@ -55,11 +62,14 @@ useHead(() => ({
           <span class="kc-field__label">{{ filter.label }}</span>
           <select class="kc-control" :name="filter.key">
             <option value="">{{ ms ? 'Semua' : 'All' }}</option>
+            <option v-if="filter.unavailable" :value="filter.selected" selected>
+              {{ ms ? 'Tidak tersedia' : 'Unavailable' }} ({{ filter.selected }})
+            </option>
             <option
               v-for="option in filter.options"
               :key="option.slug"
               :value="option.slug"
-              :selected="data?.filters[filter.key] === option.slug"
+              :selected="filter.selected === option.slug"
             >
               {{ option.name }}
             </option>

@@ -168,10 +168,23 @@ export async function frontPage(db: NodePgDatabase, at: Date, locale: Locale) {
   }
 }
 
+// Preserve words split by inline formatting in both search and social previews.
+const inlinePattern = '</?(a|b|code|del|em|i|ins|mark|s|small|span|strong|sub|sup|u)( [^>]*)?>'
+const inlineTags = new RegExp(inlinePattern, 'g')
+
+export function articleText(sanitizedHtml: string) {
+  return sanitizedHtml
+    .replace(inlineTags, '')
+    .replace(/<[^>]+>/g, ' ')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&amp;', '&')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 function matchesText(q: string) {
-  // Preserve words split by inline formatting. Other tags delimit blocks of prose.
-  const inline = sql`regexp_replace(${articles.body}->>'html',
-    '</?(a|b|code|del|em|i|ins|mark|s|small|span|strong|sub|sup|u)( [^>]*)?>', '', 'g')`
+  const inline = sql`regexp_replace(${articles.body}->>'html', ${inlinePattern}, '', 'g')`
   const prose = sql`regexp_replace(replace(${inline}, chr(160), ' '),
     '(<[^>]*>|[[:space:]])+', ' ', 'g')`
   // Decode the three text entities emitted by sanitize-html after removing markup.

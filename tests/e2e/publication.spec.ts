@@ -19,6 +19,21 @@ test('empty search, malformed filters and unavailable links have distinct respon
   expect((await request.get('/authors/' + randomUUID())).status()).toBe(404)
 })
 
+test('an old search link shows an unavailable filter until the reader clears it', async ({
+  page,
+}) => {
+  const stale = 'retired-' + randomUUID()
+  await page.goto('/search?tag=' + stale)
+  const tag = page.locator('select[name=tag]')
+  await expect(tag).toHaveValue(stale)
+  await expect(tag.locator('option:checked')).toContainText('Unavailable')
+  await expect(page.getByText('No stories found.', { exact: false })).toBeVisible()
+  await tag.selectOption('')
+  await page.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(page).not.toHaveURL(new RegExp(stale))
+  await expect(tag).toHaveValue('')
+})
+
 test.describe('public edition', () => {
   test.skip(process.env.WARKAH_TEST_STUDIO !== '1', 'Requires the disposable database')
   const key = 'quay-' + randomUUID().slice(0, 8)
@@ -184,6 +199,11 @@ test.describe('public edition', () => {
     const rss = await (await request.get('/rss.xml?locale=en')).text()
     expect(rss).toContain('<title>Boats &amp; bridges</title>')
     expect(rss).not.toContain('/articles/' + translation)
+    const malay = await (await request.get('/rss.xml?locale=ms')).text()
+    expect(malay).toContain('<language>ms</language>')
+    expect(malay).toContain('<link>' + origin + '/articles/' + translation + '</link>')
+    expect(malay).not.toContain('/articles/' + lead)
+    expect((await request.get('/rss.xml?locale=fr')).status()).toBe(400)
   })
 
   test('search matches rendered phrases across formatting, spaces and HTML entities', async ({
@@ -198,6 +218,80 @@ test.describe('public edition', () => {
     expect(hasNext).toBe(true)
     const markup = await request.get('/api/search', { params: { q: '<em>jetty</em>' } })
     expect((await markup.json()).results).toEqual([])
+    const excerpt = await request.get('/api/articles/' + key + '-0')
+    expect((await excerpt.json()).description).toBe('Arrivals at the jetty & quay ' + key)
+  })
+
+  test('switching editions never pairs English headlines with Malay filters', async ({ page }) => {
+    await page.goto('/')
+    const englishLead = page.locator('h1 a[href="/articles/' + lead + '"]')
+    await expect(englishLead).toBeVisible()
+    const gate = Promise.withResolvers<void>()
+    await page.route('**/api/search/front?locale=ms', async (route) => {
+      await gate.promise
+      await route.continue()
+    })
+    try {
+      await page.getByRole('button', { name: 'Bahasa Melayu' }).click()
+      await expect(page.getByRole('status')).toHaveText('Memuatkan berita…')
+      await expect(englishLead).toHaveCount(0)
+      await expect(page.locator('main a[href*="locale=ms"]')).toHaveCount(0)
+    } finally {
+      gate.resolve()
+    }
+    await expect(page.locator('main a[href="/articles/' + translation + '"]').first()).toBeVisible()
+    await expect(englishLead).toHaveCount(0)
+    await page
+      .getByRole('navigation', { name: 'Kategori' })
+      .getByRole('link', { name: 'Coast' })
+      .click()
+    await expect(page.locator('select[name=category]')).toHaveValue(key)
+    await expect(page.locator('select[name=locale]')).toHaveValue('ms')
+    await expect(page.locator('main li')).toHaveCount(1)
+  })
+
+  test('copy and manual sharing agree and follow translated article navigation', async ({
+    page,
+    baseURL,
+  }) => {
+    await page.addInitScript(() => {
+      let value = ''
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: {
+          writeText: async (link: string) => {
+            value = link
+          },
+          readText: async () => value,
+        },
+      })
+    })
+    const shareOrigin = process.env.WARKAH_SITE_URL ? origin : new URL(baseURL!).origin
+    const url = shareOrigin + '/articles/' + lead
+    await page.goto('/articles/' + lead + '?source=home#share')
+    await expect(page.getByRole('button', { name: 'Switch to dark mode' })).toBeVisible()
+    await page.getByRole('button', { name: 'Copy link' }).click()
+    await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(url)
+    await page.evaluate(() => {
+      Object.defineProperty(navigator, 'clipboard', { value: undefined })
+    })
+    await page.getByRole('button', { name: 'Link copied' }).click()
+    const field = page.getByRole('textbox', { name: 'Article link' })
+    await expect(field).toHaveValue(url)
+    await expect(field).toBeFocused()
+    await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible()
+    await page.getByRole('link', { name: 'Baca dalam Bahasa Melayu' }).click()
+    await expect(page.locator('article h1')).toHaveText('Bot dan jambatan')
+    await expect(page.locator('link[rel=canonical]')).toHaveAttribute(
+      'href',
+      origin + '/articles/' + translation,
+    )
+    await expect(page.locator('article')).toHaveAttribute('lang', 'ms')
+    await expect(page.locator('main')).toHaveAttribute('lang', 'en')
+    await expect(field).toHaveCount(0)
+    await page.getByRole('button', { name: 'Copy link' }).click()
+    await expect(field).toHaveValue(shareOrigin + '/articles/' + translation)
   })
 
   test('reading works in initial HTML with a translated alternate and a credited image', async ({

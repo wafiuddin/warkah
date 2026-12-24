@@ -1,4 +1,4 @@
-import { findPublicArticle } from '../../db/articles'
+import { articleText, findPublicArticle } from '../../db/articles'
 import { sanitizeArticleHtml } from '../../lib/article-html'
 import { publicUrl } from '../../lib/publication'
 
@@ -11,21 +11,16 @@ export default defineEventHandler(async (event) => {
   if (!article) throw createError({ statusCode: 404, statusMessage: 'Article not found' })
   const { body, translation, ...summary } = article
   const html = sanitizeArticleHtml(body.html)
-  const text = html
-    .replace(/<[^>]+>/g, ' ')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&quot;', '"')
-    .replaceAll('&amp;', '&')
-    .replace(/\s+/g, ' ')
-    .trim()
+  const text = articleText(html)
   const canonical = (slug: string) => publicUrl('/articles/' + encodeURIComponent(slug))
+  const url = canonical(summary.slug)
   return {
     ...summary,
     html,
-    description: summary.description || text.slice(0, 180) || summary.title,
+    description: summary.description || Array.from(text).slice(0, 180).join('') || summary.title,
     minutes: Math.max(1, Math.ceil(text.split(' ').length / 220)),
-    canonical: canonical(summary.slug),
+    canonical: url,
+    shareUrl: process.env.WARKAH_SITE_URL ? url : undefined,
     socialImage: summary.cover ? publicUrl(summary.cover) : undefined,
     translation: translation ? { ...translation, canonical: canonical(translation.slug) } : null,
   }
